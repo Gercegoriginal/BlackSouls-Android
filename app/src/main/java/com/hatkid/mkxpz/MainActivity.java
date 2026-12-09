@@ -275,6 +275,11 @@ public class MainActivity extends SDLActivity
                 if (script != null)
                     preload.put(script.getAbsolutePath());
             }
+            boolean bsWide = getSharedPreferences("bs_port_prefs", MODE_PRIVATE).getBoolean("widescreen_16_9", true);
+            conf.put("fixedAspectRatio", !bsWide);
+            File bsPatch = extractAsset("patches/blacksouls_patch.rb", "patch_blacksouls.rb");
+            if (bsPatch != null)
+                preload.put(bsPatch.getAbsolutePath());
             if (preload.length() > 0)
                 conf.put("preloadScript", preload);
 
@@ -486,6 +491,14 @@ public class MainActivity extends SDLActivity
                 mTouch.setMouseMode(!mTouch.isMouseMode());
                 rebuildDrawer();
             });
+        boolean wide = getSharedPreferences("bs_port_prefs", MODE_PRIVATE).getBoolean("widescreen_16_9", true);
+        mDrawer.addItem(R.drawable.ic_info, wide ? "Экран: 16:9 (Весь экран)" : "Экран: 4:3 (Оригинал)", () -> {
+            getSharedPreferences("bs_port_prefs", MODE_PRIVATE).edit().putBoolean("widescreen_16_9", !wide).apply();
+            android.widget.Toast.makeText(this, "Применится после перезапуска игры", android.widget.Toast.LENGTH_SHORT).show();
+            rebuildDrawer();
+        });
+        int achCount = countUnlockedAchievements();
+        mDrawer.addItem(R.drawable.ic_info, "Достижения (" + achCount + " / 65)", this::showAchievementsDialog);
         mDrawer.addSection("Инструменты");
         mDrawer.addItem(R.drawable.ic_info, sShowFps ? "Скрыть FPS" : "Показать FPS", () -> {
             sShowFps = !sShowFps;
@@ -496,6 +509,118 @@ public class MainActivity extends SDLActivity
         });
         mDrawer.addItem(R.drawable.ic_file, "Экспорт лога", this::exportLog);
         mDrawer.addItem(R.drawable.ic_exit, "Выход", this::requestQuit);
+    }
+
+    private File achievementsFile()
+    {
+        return new File(AppPaths.runtime(this), "bs_achievements.json");
+    }
+
+    private JSONObject readAchievements()
+    {
+        try {
+            File f = achievementsFile();
+            if (!f.isFile()) return new JSONObject();
+            try (InputStream in = new java.io.FileInputStream(f)) {
+                byte[] b = new byte[(int) f.length()];
+                int n = 0;
+                while (n < b.length) {
+                    int r = in.read(b, n, b.length - n);
+                    if (r < 0) break;
+                    n += r;
+                }
+                return new JSONObject(new String(b, 0, n, "UTF-8"));
+            }
+        } catch (Exception e) {
+            return new JSONObject();
+        }
+    }
+
+    private int countUnlockedAchievements()
+    {
+        return readAchievements().length();
+    }
+
+    private void showAchievementsDialog()
+    {
+        JSONObject unlocked = readAchievements();
+        String[][] list = {
+            {"first_step", "Пробуждение в тумане — Начать путь"},
+            {"name_chosen", "Имя заблудшего — Ввести имя героя"},
+            {"first_save", "У костра — Сохранить игру"},
+            {"first_battle", "Первая кровь — Вступить в первый бой"},
+            {"first_victory", "Выживший — Победить в бою"},
+            {"souls_1000", "Собиратель душ I — 1 000 душ"},
+            {"souls_10000", "Собиратель душ II — 10 000 душ"},
+            {"souls_50000", "Собиратель душ III — 50 000 душ"},
+            {"souls_100000", "Повелитель душ — 100 000 душ"},
+            {"lvl_5", "Закалка I — 5 уровень"},
+            {"lvl_10", "Закалка II — 10 уровень"},
+            {"lvl_20", "Закалка III — 20 уровень"},
+            {"lvl_35", "Ветеран тумана — 35 уровень"},
+            {"lvl_50", "Нежить-ветеран — 50 уровень"},
+            {"lvl_75", "Полубог — 75 уровень"},
+            {"lvl_99", "Предел силы — 99 уровень"},
+            {"steps_100", "Первые шаги — 100 шагов"},
+            {"steps_1000", "Странник — 1 000 шагов"},
+            {"steps_5000", "Исследователь — 5 000 шагов"},
+            {"steps_15000", "Неутомимый путник — 15 000 шагов"},
+            {"time_1h", "Час во тьме — 1 час в игре"},
+            {"time_5h", "Пять часов безумия — 5 часов"},
+            {"time_10h", "Глубокое погружение — 10 часов"},
+            {"time_20h", "Пленник сказки — 20 часов"},
+            {"items_10", "Барахольщик I — 10 предметов"},
+            {"items_30", "Барахольщик II — 30 предметов"},
+            {"items_60", "Коллекционер — 60 предметов"},
+            {"weapons_5", "Арсенал I — 5 видов оружия"},
+            {"weapons_15", "Арсенал II — 15 видов оружия"},
+            {"weapons_30", "Мастер клинка — 30 видов оружия"},
+            {"armors_5", "Защита I — 5 элементов брони"},
+            {"armors_15", "Защита II — 15 элементов брони"},
+            {"armors_30", "Непробиваемый — 30 элементов брони"},
+            {"party_2", "Не один в темноте — 2 в отряде"},
+            {"party_3", "Отряд обречённых — 3 в отряде"},
+            {"party_4", "Полный состав — 4 в отряде"},
+            {"battles_10", "Охотник I — 10 боёв"},
+            {"battles_50", "Охотник II — 50 боёв"},
+            {"battles_150", "Жнец — 150 боёв"},
+            {"battles_300", "Воплощение битвы — 300 боёв"},
+            {"saves_5", "Осторожность — 5 сохранений"},
+            {"saves_25", "Привычка к костру — 25 сохранений"},
+            {"saves_50", "Хранитель пламени — 50 сохранений"},
+            {"hp_500", "Крепкое тело I — 500 макс. HP"},
+            {"hp_1500", "Крепкое тело II — 1 500 макс. HP"},
+            {"hp_5000", "Титаническая плоть — 5 000 макс. HP"},
+            {"mp_200", "Тайное знание I — 200 макс. MP"},
+            {"mp_500", "Тайное знание II — 500 макс. MP"},
+            {"atk_100", "Сокрушитель I — 100 атаки"},
+            {"atk_300", "Сокрушитель II — 300 атаки"},
+            {"atk_700", "Клинок рока — 700 атаки"},
+            {"def_100", "Бастион I — 100 защиты"},
+            {"def_300", "Бастион II — 300 защиты"},
+            {"mat_100", "Чародей I — 100 маг. атаки"},
+            {"mat_300", "Чародей II — 300 маг. атаки"},
+            {"agi_100", "Тень — 100 ловкости"},
+            {"luk_100", "Любимец судьбы — 100 удачи"},
+            {"skills_10", "Ученик — 10 навыков"},
+            {"skills_25", "Магистр — 25 навыков"},
+            {"skills_50", "Всезнающий — 50 навыков"},
+            {"rich_equip", "Полная экипировка — Все слоты заняты"},
+            {"deep_explore", "Забытые тропы — 10 локаций"},
+            {"world_walker", "Знаток королевства — 25 локаций"},
+            {"cartographer", "Картограф тумана — 50 локаций"},
+            {"true_hunter", "Властелин Black Souls — 50 достижений"}
+        };
+        StringBuilder sb = new StringBuilder();
+        int got = 0;
+        for (String[] row : list) {
+            boolean ok = unlocked.optBoolean(row[0], false);
+            if (ok) got++;
+            sb.append(ok ? "● " : "○ ").append(row[1]).append("\n");
+        }
+        Ui.dialog(this).setTitle("Достижения (" + got + " / " + list.length + ")")
+            .setMessage(sb.toString().trim())
+            .setPositiveButton("Закрыть", null).show();
     }
 
     private long mLastBack;

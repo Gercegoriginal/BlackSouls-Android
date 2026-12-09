@@ -491,8 +491,8 @@ public class TouchOverlay extends FrameLayout
         b.setText(text);
         b.setAllCaps(false);
         b.setTextSize(12);
-        b.setTextColor(Color.WHITE);
-        b.setBackground(Ui.rounded(0xCC333333, Ui.dp(ctx, 6)));
+        b.setTextColor(0xFF141414);
+        b.setBackground(Ui.rounded(0xFFF5F3EF, Ui.dp(ctx, 8)));
         b.setPadding(Ui.dp(ctx, 8), 0, Ui.dp(ctx, 8), 0);
         b.setMinHeight(0);
         b.setMinimumHeight(Ui.dp(ctx, 34));
@@ -507,32 +507,32 @@ public class TouchOverlay extends FrameLayout
     {
         toolbar = new LinearLayout(ctx);
         toolbar.setOrientation(LinearLayout.VERTICAL);
-        toolbar.setBackgroundColor(0xE0101010);
+        toolbar.setBackgroundColor(0xEB141414);
         int p = Ui.dp(ctx, 6);
         toolbar.setPadding(p, p, p, p);
 
         LinearLayout row1 = new LinearLayout(ctx);
         row1.setGravity(Gravity.CENTER_VERTICAL);
-        row1.addView(tb(ctx.getString(R.string.touch_add), v -> addDialog()));
-        row1.addView(tb(ctx.getString(R.string.touch_edit_button), v -> { if (selected != null) editDialog(selected); }));
-        row1.addView(tb(ctx.getString(R.string.touch_delete), v -> {
+        row1.addView(tb("+ Кнопка", v -> addDialog()));
+        row1.addView(tb("Правка", v -> { if (selected != null) editDialog(selected); }));
+        row1.addView(tb("Удалить", v -> {
             if (selected != null) {
                 layout.controls.remove(selected);
                 select(null);
             }
         }));
         CheckBox mouse = new CheckBox(ctx);
-        mouse.setText(R.string.touch_mouse_mode);
-        mouse.setTextColor(Color.WHITE);
+        mouse.setText("Мышь");
+        mouse.setTextColor(0xFFF5F3EF);
         mouse.setChecked(layout.mouseMode);
         mouse.setOnCheckedChangeListener((b, on) -> layout.mouseMode = on);
         row1.addView(mouse);
-        row1.addView(tb(ctx.getString(R.string.touch_reset), v -> {
-            layout = oneshot ? TouchLayout.oneshotDefault() : TouchLayout.genericDefault();
+        row1.addView(tb("Сброс", v -> {
+            layout = TouchLayout.genericDefault();
             select(null);
         }));
-        row1.addView(tb(ctx.getString(R.string.cancel), v -> stopEditor(false)));
-        row1.addView(tb(ctx.getString(R.string.touch_done), v -> stopEditor(true)));
+        row1.addView(tb("Отмена", v -> stopEditor(false)));
+        row1.addView(tb("Готово", v -> stopEditor(true)));
         toolbar.addView(row1);
 
         LinearLayout row2 = new LinearLayout(ctx);
@@ -540,12 +540,12 @@ public class TouchOverlay extends FrameLayout
         selLabel = Ui.text(ctx, "", 12, Color.WHITE);
         selLabel.setPadding(Ui.dp(ctx, 4), 0, Ui.dp(ctx, 8), 0);
         row2.addView(selLabel);
-        row2.addView(Ui.text(ctx, ctx.getString(R.string.touch_size), 12, Color.LTGRAY));
+        row2.addView(Ui.text(ctx, "Размер", 12, 0xFFB8B4AE));
         sizeBar = new SeekBar(ctx);
         sizeBar.setMax(260); // 30..290 dp
         sizeBar.setOnSeekBarChangeListener(new Seek(v -> { if (selected != null) { selected.size = 30 + v; invalidate(); } }));
         row2.addView(sizeBar, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        row2.addView(Ui.text(ctx, ctx.getString(R.string.touch_opacity), 12, Color.LTGRAY));
+        row2.addView(Ui.text(ctx, "Прозр.", 12, 0xFFB8B4AE));
         alphaBar = new SeekBar(ctx);
         alphaBar.setMax(100);
         alphaBar.setOnSeekBarChangeListener(new Seek(v -> { if (selected != null) { selected.opacity = Math.max(5, v); invalidate(); } }));
@@ -571,8 +571,8 @@ public class TouchOverlay extends FrameLayout
     {
         selected = c;
         if (selLabel != null) {
-            selLabel.setText(c == null ? ctx.getString(R.string.touch_hint)
-                : (TouchControl.DPAD.equals(c.type) ? "D-pad" : TouchControl.MOUSE.equals(c.type) ? "🖱" : c.label));
+            selLabel.setText(c == null ? "Выбери кнопку"
+                : (TouchControl.DPAD.equals(c.type) ? (stickMode ? "Стик" : "Крест") : TouchControl.MOUSE.equals(c.type) ? "Мышь" : c.label));
             sizeBar.setEnabled(c != null);
             alphaBar.setEnabled(c != null);
             if (c != null) {

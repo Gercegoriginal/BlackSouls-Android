@@ -23,29 +23,13 @@ public class TouchLayout
 
     /** Keys offered by the editor's "Add button" list: label -> Android key code. */
     public static final Object[][] KEYS = {
-        // RGSS buttons (mkxp binds Z X C A S D Q W to A B C X Y Z L R)
-        {"A (Z)", KeyEvent.KEYCODE_Z}, {"B (X)", KeyEvent.KEYCODE_X}, {"C (C)", KeyEvent.KEYCODE_C},
-        {"X (A)", KeyEvent.KEYCODE_A}, {"Y (S)", KeyEvent.KEYCODE_S}, {"Z (D)", KeyEvent.KEYCODE_D},
-        {"L (Q)", KeyEvent.KEYCODE_Q}, {"R (W)", KeyEvent.KEYCODE_W},
-        {"Shift", KeyEvent.KEYCODE_SHIFT_LEFT}, {"Ctrl", KeyEvent.KEYCODE_CTRL_LEFT}, {"Alt", KeyEvent.KEYCODE_ALT_LEFT},
-        {"Enter", KeyEvent.KEYCODE_ENTER}, {"Esc", KeyEvent.KEYCODE_ESCAPE}, {"Space", KeyEvent.KEYCODE_SPACE},
-        {"Tab", KeyEvent.KEYCODE_TAB}, {"Backspace", KeyEvent.KEYCODE_DEL},
-        {"↑", KeyEvent.KEYCODE_DPAD_UP}, {"↓", KeyEvent.KEYCODE_DPAD_DOWN},
-        {"←", KeyEvent.KEYCODE_DPAD_LEFT}, {"→", KeyEvent.KEYCODE_DPAD_RIGHT},
-        {"F1", KeyEvent.KEYCODE_F1}, {"F2", KeyEvent.KEYCODE_F2}, {"F3", KeyEvent.KEYCODE_F3},
-        {"F4", KeyEvent.KEYCODE_F4}, {"F5", KeyEvent.KEYCODE_F5}, {"F6", KeyEvent.KEYCODE_F6},
-        {"F7", KeyEvent.KEYCODE_F7}, {"F8", KeyEvent.KEYCODE_F8}, {"F9", KeyEvent.KEYCODE_F9},
-        {"F10", KeyEvent.KEYCODE_F10}, {"F11", KeyEvent.KEYCODE_F11}, {"F12", KeyEvent.KEYCODE_F12},
-        {"1", KeyEvent.KEYCODE_1}, {"2", KeyEvent.KEYCODE_2}, {"3", KeyEvent.KEYCODE_3},
-        {"4", KeyEvent.KEYCODE_4}, {"5", KeyEvent.KEYCODE_5}, {"6", KeyEvent.KEYCODE_6},
-        {"7", KeyEvent.KEYCODE_7}, {"8", KeyEvent.KEYCODE_8}, {"9", KeyEvent.KEYCODE_9},
-        {"0", KeyEvent.KEYCODE_0},
-        {"E", KeyEvent.KEYCODE_E}, {"F", KeyEvent.KEYCODE_F}, {"G", KeyEvent.KEYCODE_G},
-        {"H", KeyEvent.KEYCODE_H}, {"I", KeyEvent.KEYCODE_I}, {"J", KeyEvent.KEYCODE_J},
-        {"K", KeyEvent.KEYCODE_K}, {"L", KeyEvent.KEYCODE_L}, {"M", KeyEvent.KEYCODE_M},
-        {"N", KeyEvent.KEYCODE_N}, {"O", KeyEvent.KEYCODE_O}, {"P", KeyEvent.KEYCODE_P},
-        {"R", KeyEvent.KEYCODE_R}, {"T", KeyEvent.KEYCODE_T}, {"U", KeyEvent.KEYCODE_U},
-        {"V", KeyEvent.KEYCODE_V}, {"Y", KeyEvent.KEYCODE_Y},
+        {"OK (Действие)", KeyEvent.KEYCODE_C},
+        {"X (Отмена / Меню)", KeyEvent.KEYCODE_X},
+        {"RUN (Бег)", KeyEvent.KEYCODE_Z},
+        {"SKIP (Пропуск)", KeyEvent.KEYCODE_CTRL_LEFT},
+        {"L (Страница ←)", KeyEvent.KEYCODE_Q},
+        {"R (Страница →)", KeyEvent.KEYCODE_W},
+        {"F12 (Сброс)", KeyEvent.KEYCODE_F12},
     };
 
     public static File fileFor(Context c, String gameId)
@@ -116,18 +100,13 @@ public class TouchLayout
     public static TouchLayout genericDefault()
     {
         TouchLayout l = new TouchLayout();
-        l.controls.add(new TouchControl(TouchControl.DPAD, 0, "", 0.13f, 0.68f, 150));
-        l.controls.add(b(KeyEvent.KEYCODE_C, "C", 0.93f, 0.62f));
-        l.controls.add(b(KeyEvent.KEYCODE_X, "B", 0.85f, 0.76f));
-        l.controls.add(b(KeyEvent.KEYCODE_Z, "A", 0.77f, 0.88f));
-        l.controls.add(b(KeyEvent.KEYCODE_A, "X", 0.85f, 0.48f));
-        l.controls.add(b(KeyEvent.KEYCODE_S, "Y", 0.93f, 0.36f));
-        l.controls.add(b(KeyEvent.KEYCODE_D, "Z", 0.77f, 0.62f));
-        l.controls.add(b(KeyEvent.KEYCODE_Q, "L", 0.06f, 0.12f));
-        l.controls.add(b(KeyEvent.KEYCODE_W, "R", 0.94f, 0.12f));
-        l.controls.add(b(KeyEvent.KEYCODE_SHIFT_LEFT, "SHIFT", 0.06f, 0.30f));
-        l.controls.add(b(KeyEvent.KEYCODE_CTRL_LEFT, "CTRL", 0.06f, 0.44f));
-        l.controls.add(b(KeyEvent.KEYCODE_ALT_LEFT, "ALT", 0.14f, 0.30f));
+        l.controls.add(new TouchControl(TouchControl.DPAD, 0, "", 0.13f, 0.72f, 130));
+        l.controls.add(new TouchControl(TouchControl.BUTTON, KeyEvent.KEYCODE_C, "OK", 0.90f, 0.74f, 62));
+        l.controls.add(new TouchControl(TouchControl.BUTTON, KeyEvent.KEYCODE_X, "X", 0.79f, 0.84f, 54));
+        TouchControl run = new TouchControl(TouchControl.BUTTON, KeyEvent.KEYCODE_Z, "RUN", 0.80f, 0.60f, 48);
+        run.toggle = true;
+        l.controls.add(run);
+        l.controls.add(new TouchControl(TouchControl.BUTTON, KeyEvent.KEYCODE_CTRL_LEFT, "SKIP", 0.92f, 0.53f, 48));
         return l;
     }
 
