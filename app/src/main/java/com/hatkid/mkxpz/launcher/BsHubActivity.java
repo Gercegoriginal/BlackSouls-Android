@@ -10,13 +10,11 @@ import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.view.Display;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
-import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -51,7 +49,6 @@ public class BsHubActivity extends Activity
     private TextView mStatusView;
     private TextView mPlayBtn;
     private TextView mAspectBadge;
-    private TextView mHzBadge;
     private TextView mControlBadge;
     private TextView mFpsBadge;
     private TextView mLangBadge;
@@ -64,7 +61,6 @@ public class BsHubActivity extends Activity
     {
         super.onCreate(savedInstanceState);
         styleWindow();
-        applyRefreshRate();
         buildUi();
     }
 
@@ -72,7 +68,6 @@ public class BsHubActivity extends Activity
     protected void onResume()
     {
         super.onResume();
-        applyRefreshRate();
         if (mBuiltEn != BsPrefs.isEn(this))
             buildUi();
         refreshState();
@@ -85,37 +80,6 @@ public class BsHubActivity extends Activity
             w.setStatusBarColor(BG_SURFACE);
             w.setNavigationBarColor(BG_SURFACE);
         }
-    }
-
-    private void applyRefreshRate()
-    {
-        try {
-            Window w = getWindow();
-            if (w == null) return;
-            boolean want120 = BsPrefs.is120Hz(this);
-            WindowManager.LayoutParams lp = w.getAttributes();
-            if (Build.VERSION.SDK_INT >= 23) {
-                Display d = getWindowManager().getDefaultDisplay();
-                Display.Mode cur = d.getMode();
-                Display.Mode best = cur;
-                for (Display.Mode m : d.getSupportedModes()) {
-                    if (m.getPhysicalWidth() != cur.getPhysicalWidth()
-                        || m.getPhysicalHeight() != cur.getPhysicalHeight())
-                        continue;
-                    if (want120) {
-                        if (m.getRefreshRate() > best.getRefreshRate()) best = m;
-                    } else {
-                        if (Math.abs(m.getRefreshRate() - 60f) < Math.abs(best.getRefreshRate() - 60f))
-                            best = m;
-                    }
-                }
-                lp.preferredDisplayModeId = best.getModeId();
-                lp.preferredRefreshRate = best.getRefreshRate();
-            } else {
-                lp.preferredRefreshRate = want120 ? 120f : 60f;
-            }
-            w.setAttributes(lp);
-        } catch (Exception ignored) {}
     }
 
     private int dp(int v)
@@ -257,16 +221,6 @@ public class BsHubActivity extends Activity
             en ? "Balanced 16:10 or Original 4:3" : "Умеренный 16:10 или Оригинал 4:3",
             () -> {
                 BsPrefs.setModerateAspect(this, !BsPrefs.isModerateAspect(this));
-                refreshState();
-            });
-        addDivider(settings);
-
-        mHzBadge = addSettingRow(settings,
-            en ? "Refresh Rate" : "Частота экрана",
-            en ? "120 Hz smooth UI & touch or 60 Hz" : "120 Гц плавный интерфейс или 60 Гц",
-            () -> {
-                BsPrefs.set120Hz(this, !BsPrefs.is120Hz(this));
-                applyRefreshRate();
                 refreshState();
             });
         addDivider(settings);
@@ -454,12 +408,10 @@ public class BsHubActivity extends Activity
         }
 
         boolean mod = BsPrefs.isModerateAspect(this);
-        boolean hz120 = BsPrefs.is120Hz(this);
         boolean stick = BsPrefs.isStickMode(this);
         boolean fps = BsPrefs.isShowFps(this);
 
         mAspectBadge.setText(mod ? "16:10" : "4:3");
-        mHzBadge.setText(hz120 ? "120 Hz" : "60 Hz");
         mControlBadge.setText(en ? (stick ? "Stick" : "D-Pad") : (stick ? "Стик" : "Крест"));
         mFpsBadge.setText(en ? (fps ? "On" : "Off") : (fps ? "Вкл" : "Выкл"));
         mFpsBadge.setBackground(surfaceDrawable(fps ? MILK_PRIMARY : BG_TONAL, STROKE_SUBTLE, 100, false));
@@ -516,8 +468,8 @@ public class BsHubActivity extends Activity
             this,
             "Black Souls — Android Port",
             en
-                ? "Developed by Gerceg (admin of Telegram channel «Геймпад в кармане»)\n\nEngine base: mkxp-z\n\n• Top dark Material 3 menu\n• Movable joystick & 4-way D-pad\n• Balanced 16:10 / Original 4:3 screen\n• 120 Hz display support\n• 65 official Steam achievements"
-                : "Разработал Gerceg (админ телеграм-канала «Геймпад в кармане»)\n\nОснова: движок mkxp-z\n\n• Верхнее тёмное Material 3 меню\n• Подвижный стик и раздельная крестовина\n• Экран 16:10 (Умеренный) и 4:3 (Оригинал)\n• Поддержка 120 Гц\n• 65 оригинальных достижений из Steam",
+                ? "Developed by Gerceg (admin of Telegram channel «Геймпад в кармане»)\n\nEngine base: mkxp-z\n\n• Top dark Material 3 menu\n• Movable joystick & 4-way D-pad\n• Balanced 16:10 / Original 4:3 screen\n• 65 official Steam achievements"
+                : "Разработал Gerceg (админ телеграм-канала «Геймпад в кармане»)\n\nОснова: движок mkxp-z\n\n• Верхнее тёмное Material 3 меню\n• Подвижный стик и раздельная крестовина\n• Экран 16:10 (Умеренный) и 4:3 (Оригинал)\n• 65 оригинальных достижений из Steam",
             en ? "Close" : "Закрыть",
             "Telegram",
             this::openTelegram

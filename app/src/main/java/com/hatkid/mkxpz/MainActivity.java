@@ -275,9 +275,10 @@ public class MainActivity extends SDLActivity
                 if (script != null)
                     preload.put(script.getAbsolutePath());
             }
-            writeWideFlag(true);
-            conf.put("fixedAspectRatio", false);
-            conf.put("smoothScaling", true);
+            boolean moderate = com.hatkid.mkxpz.ui.BsPrefs.isModerateAspect(this);
+            writeWideFlag(moderate);
+            conf.put("fixedAspectRatio", !moderate);
+            conf.put("smoothScaling", moderate);
             File bsPatch = extractAsset("patches/blacksouls_patch.rb", "patch_blacksouls.rb");
             if (bsPatch != null)
                 preload.put(bsPatch.getAbsolutePath());
@@ -398,13 +399,7 @@ public class MainActivity extends SDLActivity
             if (Build.VERSION.SDK_INT >= 30 && mSurface != null) {
                 android.view.Surface s = mSurface.getHolder().getSurface();
                 if (s != null && s.isValid())
-                    {
-                        float hz = com.hatkid.mkxpz.ui.BsPrefs.is120Hz(this) ? 120f : 60f;
-                        s.setFrameRate(hz, android.view.Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE);
-                        android.view.WindowManager.LayoutParams wlp = getWindow().getAttributes();
-                        wlp.preferredRefreshRate = hz;
-                        getWindow().setAttributes(wlp);
-                    }
+                    s.setFrameRate(60f, android.view.Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE);
             }
         } catch (Throwable t) {
             Log.w(TAG, "Cannot set 60 Hz: " + t);
@@ -485,21 +480,20 @@ public class MainActivity extends SDLActivity
     private void applySurfaceAspect()
     {
         if (mLayout == null || mSurface == null) return;
-        mLayout.post(() -> {
+        final boolean moderate = com.hatkid.mkxpz.ui.BsPrefs.isModerateAspect(this);
+        Runnable updateBounds = () -> {
             int sw = mLayout.getWidth();
             int sh = mLayout.getHeight();
             if (sw <= 0 || sh <= 0) return;
-            boolean moderate = com.hatkid.mkxpz.ui.BsPrefs.isModerateAspect(this);
-            int targetW = moderate
-                ? Math.min(sw, Math.round(sh * 1.60f))        // Умеренный 16:10
-                : Math.min(sw, Math.round(sh * (544f / 416f))); // Оригинал 4:3
-            RelativeLayout.LayoutParams slp = new RelativeLayout.LayoutParams(targetW, sh);
-            slp.addRule(RelativeLayout.CENTER_IN_PARENT);
+            int padX = moderate ? Math.max(0, (sw - Math.round(sh * 1.60f)) / 2) : 0;
+            RelativeLayout.LayoutParams slp = new RelativeLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            slp.setMargins(padX, 0, padX, 0);
             mSurface.setLayoutParams(slp);
-            try { mSurface.getHolder().setFixedSize(targetW, sh); } catch (Exception ignored) {}
-            mSurface.requestLayout();
-            mLayout.requestLayout();
-            writeWideFlag(true);
+        };
+        mLayout.post(updateBounds);
+        mLayout.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or2, ob) -> {
+            if ((r - l) != (or2 - ol) || (b - t) != (ob - ot)) updateBounds.run();
         });
     }
 
@@ -521,7 +515,6 @@ public class MainActivity extends SDLActivity
     public void rebuildDrawer()
     {
         boolean en = isEn();
-        boolean hz120 = com.hatkid.mkxpz.ui.BsPrefs.is120Hz(this);
         boolean ruBtns = com.hatkid.mkxpz.ui.BsPrefs.isRuButtons(this);
 
         mDrawer.clearItems();
@@ -570,14 +563,6 @@ public class MainActivity extends SDLActivity
 
         // Раздел 3: Экран и система
         mDrawer.addSection(en ? "Display & System" : "Экран и система");
-        mDrawer.addToggleItem(R.drawable.ic_info,
-            en ? "Refresh Rate" : "Частота экрана",
-            hz120 ? "120 Hz" : "60 Hz",
-            hz120, () -> {
-                com.hatkid.mkxpz.ui.BsPrefs.set120Hz(this, !hz120);
-                preferSixtyHertz();
-                rebuildDrawer();
-            });
         mDrawer.addToggleItem(R.drawable.ic_info,
             en ? "FPS Counter" : "Счётчик FPS",
             en ? (sShowFps ? "On" : "Off") : (sShowFps ? "Вкл" : "Выкл"),

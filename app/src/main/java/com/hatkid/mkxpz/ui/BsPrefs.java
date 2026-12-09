@@ -85,14 +85,6 @@ public final class BsPrefs
         write(ctx, o);
     }
 
-    public static boolean is120Hz(Context ctx) { return read(ctx).optBoolean("hz_120", true); }
-    public static void set120Hz(Context ctx, boolean on)
-    {
-        JSONObject o = read(ctx);
-        try { o.put("hz_120", on); } catch (Exception ignored) {}
-        write(ctx, o);
-    }
-
     public static boolean isShowFps(Context ctx) { return read(ctx).optBoolean("show_fps", false); }
     public static void setShowFps(Context ctx, boolean show)
     {
