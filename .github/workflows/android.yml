@@ -275,48 +275,9 @@ jobs:
 
             Automated build from commit `${{ github.sha }}`.
 
-            * `*-universal-*.apk`: every ABI (recommended if unsure)
-            * `*-arm64-v8a-*`, `*-armeabi-v7a-*`, `*-x86_64-*`, `*-x86-*`: one ABI, smaller
+            * `*-arm64-v8a-*.apk`: 64-bit Android build
 
-            Android 4.4 (32-bit) / 5.0 (64-bit) to Android 17. 16 KB page devices supported.
-
-                                                                                  files: dist/*.apk
+            Android 5.0+ (64-bit). 16 KB page devices supported.
+          files: dist/*.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  other-platforms:
-    name: Linux & iOS packages for the release
-    needs: apk
-    if: needs.apk.outputs.tag != ''
-    uses: ./.github/workflows/portable.yml
-    with:
-      release_tag: ${{ needs.apk.outputs.tag }}
-
-  # Free plan: 500 MB of artifact storage for the whole account and one build
-  # uploads ~500 MB. Keep only this run's APK/AAB (the releases keep the
-  # published versions) so the next build never hits the quota.
-  cleanup-artifacts:
-    name: Clean up old artifacts
-    needs: [apk, other-platforms]
-    if: always()
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Delete native builds and artifacts of earlier runs
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPO: ${{ github.repository }}
-          RUN: ${{ github.run_id }}
-        run: |
-          # Every workflow's artifacts (Android, Linux, iOS, postmarketOS...),
-          # except this run's packages and runs still in progress.
-          gh api --paginate "repos/$REPO/actions/artifacts?per_page=100" \
-            -q '.artifacts[] | select(.expired | not) | "\(.id) \(.workflow_run.id) \(.name)"' |
-          while read -r id run name; do
-            if [ "$run" = "$RUN" ]; then
-              case "$name" in native-*) ;; *) continue ;; esac
-            else
-              st=$(gh api "repos/$REPO/actions/runs/$run" -q .status 2>/dev/null || echo completed)
-              [ "$st" = completed ] || continue
-            fi
-            gh api -X DELETE "repos/$REPO/actions/artifacts/$id" && echo "deleted $name ($id) from run $run"
-          done
