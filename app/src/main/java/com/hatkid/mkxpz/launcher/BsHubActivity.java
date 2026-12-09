@@ -7,13 +7,16 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.Display;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -28,7 +31,7 @@ import com.hatkid.mkxpz.ui.BsPrefs;
 import java.util.List;
 
 /**
- * Material Design 3 launcher hub for Black Souls (RU / EN) with cross-process BsPrefs and press animations.
+ * Material Design 3 launcher hub for Black Souls (RU / EN) with 120Hz support and Telegram link.
  */
 public class BsHubActivity extends Activity
 {
@@ -41,11 +44,14 @@ public class BsHubActivity extends Activity
     private static final int TEXT_PRIMARY   = 0xFFEAE5DC;
     private static final int TEXT_SECONDARY = 0xFF9E988E;
     private static final int TOTAL_ACH      = 65;
+    private static final String TG_URL      = "https://t.me/gpvkr";
 
     private GameInfo mGame;
+    private boolean mBuiltEn;
     private TextView mStatusView;
     private TextView mPlayBtn;
     private TextView mAspectBadge;
+    private TextView mHzBadge;
     private TextView mControlBadge;
     private TextView mFpsBadge;
     private TextView mLangBadge;
@@ -58,6 +64,7 @@ public class BsHubActivity extends Activity
     {
         super.onCreate(savedInstanceState);
         styleWindow();
+        applyRefreshRate();
         buildUi();
     }
 
@@ -65,7 +72,9 @@ public class BsHubActivity extends Activity
     protected void onResume()
     {
         super.onResume();
-        buildUi();
+        applyRefreshRate();
+        if (mBuiltEn != BsPrefs.isEn(this))
+            buildUi();
         refreshState();
     }
 
@@ -76,6 +85,37 @@ public class BsHubActivity extends Activity
             w.setStatusBarColor(BG_SURFACE);
             w.setNavigationBarColor(BG_SURFACE);
         }
+    }
+
+    private void applyRefreshRate()
+    {
+        try {
+            Window w = getWindow();
+            if (w == null) return;
+            boolean want120 = BsPrefs.is120Hz(this);
+            WindowManager.LayoutParams lp = w.getAttributes();
+            if (Build.VERSION.SDK_INT >= 23) {
+                Display d = getWindowManager().getDefaultDisplay();
+                Display.Mode cur = d.getMode();
+                Display.Mode best = cur;
+                for (Display.Mode m : d.getSupportedModes()) {
+                    if (m.getPhysicalWidth() != cur.getPhysicalWidth()
+                        || m.getPhysicalHeight() != cur.getPhysicalHeight())
+                        continue;
+                    if (want120) {
+                        if (m.getRefreshRate() > best.getRefreshRate()) best = m;
+                    } else {
+                        if (Math.abs(m.getRefreshRate() - 60f) < Math.abs(best.getRefreshRate() - 60f))
+                            best = m;
+                    }
+                }
+                lp.preferredDisplayModeId = best.getModeId();
+                lp.preferredRefreshRate = best.getRefreshRate();
+            } else {
+                lp.preferredRefreshRate = want120 ? 120f : 60f;
+            }
+            w.setAttributes(lp);
+        } catch (Exception ignored) {}
     }
 
     private int dp(int v)
@@ -133,6 +173,7 @@ public class BsHubActivity extends Activity
     private void buildUi()
     {
         boolean en = BsPrefs.isEn(this);
+        mBuiltEn = en;
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(BG_SURFACE);
         scroll.setFillViewport(true);
@@ -175,13 +216,14 @@ public class BsHubActivity extends Activity
         hero.addView(title);
 
         TextView sub = label(
-            en ? "Dark Fairy Tale  •  Port by Gerceg" : "Тёмная сказка  •  Порт разработал: Gerceg",
-            13, TEXT_SECONDARY, false);
-        sub.setPadding(0, dp(4), 0, dp(14));
+            en ? "Developed by Gerceg (admin of «Геймпад в кармане»)"
+               : "Разработал Gerceg (админ телеграм-канала «Геймпад в кармане»)",
+            12, TEXT_SECONDARY, false);
+        sub.setPadding(0, dp(4), 0, dp(12));
         hero.addView(sub);
 
         mStatusView = label(en ? "Scanning game files..." : "Поиск файлов игры...", 12, TEXT_SECONDARY, false);
-        mStatusView.setPadding(0, 0, 0, dp(18));
+        mStatusView.setPadding(0, 0, 0, dp(16));
         hero.addView(mStatusView);
 
         mPlayBtn = label(en ? "▶   PLAY" : "▶   ИГРАТЬ", 16, ON_MILK, true);
@@ -211,10 +253,20 @@ public class BsHubActivity extends Activity
         settings.addView(setTitle);
 
         mAspectBadge = addSettingRow(settings,
+            en ? "Screen Ratio" : "Формат экрана",
+            en ? "Balanced 16:10 or Original 4:3" : "Умеренный 16:10 или Оригинал 4:3",
+            () -> {
+                BsPrefs.setModerateAspect(this, !BsPrefs.isModerateAspect(this));
+                refreshState();
+            });
+        addDivider(settings);
+
+        mHzBadge = addSettingRow(settings,
             en ? "Refresh Rate" : "Частота экрана",
-            en ? "120 Hz smooth touch & UI or 60 Hz" : "120 Гц плавный отклик или 60 Гц",
+            en ? "120 Hz smooth UI & touch or 60 Hz" : "120 Гц плавный интерфейс или 60 Гц",
             () -> {
                 BsPrefs.set120Hz(this, !BsPrefs.is120Hz(this));
+                applyRefreshRate();
                 refreshState();
             });
         addDivider(settings);
@@ -245,7 +297,7 @@ public class BsHubActivity extends Activity
                 root.postDelayed(() -> {
                     buildUi();
                     refreshState();
-                }, 130);
+                }, 120);
             });
 
         root.addView(settings, setLp);
@@ -295,19 +347,38 @@ public class BsHubActivity extends Activity
         // 4. Bottom Tonal Actions Row
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rowLp.bottomMargin = dp(10);
 
         TextView btnAch = makeTonalButton(en ? "Achievements" : "Достижения", v -> showAchievementsInfo());
         LinearLayout.LayoutParams b1 = new LinearLayout.LayoutParams(0, dp(48), 1f);
-        b1.rightMargin = dp(8);
+        b1.rightMargin = dp(6);
         row.addView(btnAch, b1);
 
         TextView btnAbout = makeTonalButton(en ? "About Port" : "О порте", v -> showAboutDialog());
         LinearLayout.LayoutParams b2 = new LinearLayout.LayoutParams(0, dp(48), 1f);
-        b2.leftMargin = dp(8);
+        b2.leftMargin = dp(6);
         row.addView(btnAbout, b2);
+        root.addView(row, rowLp);
 
-        root.addView(row);
+        // 5. Telegram Channel Button
+        TextView btnTg = makeTonalButton(
+            en ? "Telegram  •  Геймпад в кармане (@gpvkr)" : "Telegram-канал  •  Геймпад в кармане",
+            v -> openTelegram());
+        root.addView(btnTg, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
+
         setContentView(scroll);
+    }
+
+    private void openTelegram()
+    {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(TG_URL)));
+        } catch (Exception e) {
+            Toast.makeText(this, TG_URL, Toast.LENGTH_SHORT).show();
+        }
     }
 
     private TextView makeTonalButton(String text, View.OnClickListener l)
@@ -382,11 +453,13 @@ public class BsHubActivity extends Activity
             mPlayBtn.setText(en ? "SELECT GAME" : "ВЫБРАТЬ ИГРУ");
         }
 
+        boolean mod = BsPrefs.isModerateAspect(this);
         boolean hz120 = BsPrefs.is120Hz(this);
         boolean stick = BsPrefs.isStickMode(this);
         boolean fps = BsPrefs.isShowFps(this);
 
-        mAspectBadge.setText(hz120 ? "120 Hz" : "60 Hz");
+        mAspectBadge.setText(mod ? "16:10" : "4:3");
+        mHzBadge.setText(hz120 ? "120 Hz" : "60 Hz");
         mControlBadge.setText(en ? (stick ? "Stick" : "D-Pad") : (stick ? "Стик" : "Крест"));
         mFpsBadge.setText(en ? (fps ? "On" : "Off") : (fps ? "Вкл" : "Выкл"));
         mFpsBadge.setBackground(surfaceDrawable(fps ? MILK_PRIMARY : BG_TONAL, STROKE_SUBTLE, 100, false));
@@ -439,13 +512,15 @@ public class BsHubActivity extends Activity
     private void showAboutDialog()
     {
         boolean en = BsPrefs.isEn(this);
-        BsDialogs.showMessage(
+        BsDialogs.showConfirm(
             this,
             "Black Souls — Android Port",
             en
-                ? "Port developed by: Gerceg\n\nEngine base: mkxp-z\n\n• Top dark Material 3 menu\n• Movable joystick & 4-way D-pad\n• Balanced 16:10 / Original 4:3 screen\n• English & Russian name input\n• 65 offline achievements with popups"
-                : "Порт разработал: Gerceg\n\nОснова: движок mkxp-z\n\n• Верхнее тёмное Material 3 меню\n• Подвижный стик и раздельная крестовина\n• Экран 16:10 (Умеренный) и 4:3 (Оригинал)\n• Английский и русский ввод имени\n• 65 офлайн-достижений со всплывающими уведомлениями",
-            en ? "Close" : "Закрыть"
+                ? "Developed by Gerceg (admin of Telegram channel «Геймпад в кармане»)\n\nEngine base: mkxp-z\n\n• Top dark Material 3 menu\n• Movable joystick & 4-way D-pad\n• Balanced 16:10 / Original 4:3 screen\n• 120 Hz display support\n• 65 official Steam achievements"
+                : "Разработал Gerceg (админ телеграм-канала «Геймпад в кармане»)\n\nОснова: движок mkxp-z\n\n• Верхнее тёмное Material 3 меню\n• Подвижный стик и раздельная крестовина\n• Экран 16:10 (Умеренный) и 4:3 (Оригинал)\n• Поддержка 120 Гц\n• 65 оригинальных достижений из Steam",
+            en ? "Close" : "Закрыть",
+            "Telegram",
+            this::openTelegram
         );
     }
 }
