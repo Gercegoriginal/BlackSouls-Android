@@ -727,23 +727,11 @@ public class MainActivity extends SDLActivity
 
     private void showAchievementsDialog()
     {
-        JSONObject unlocked = readAchievements();
-        StringBuilder sb = new StringBuilder();
-        int got = 0;
-        for (String[] row : BS_ACH_LIST) {
-            boolean ok = unlocked.optBoolean(row[0], false);
-            if (ok) got++;
-            sb.append(ok ? iconForAch(row[0]) + " " : "○ ").append(row[1]).append("\n");
-        }
-        Ui.dialog(this).setTitle("Достижения (" + got + " / " + BS_ACH_LIST.length + ")")
-            .setMessage(sb.toString().trim())
-            .setNeutralButton("Сбросить", (d, w) -> {
-                achievementsFile().delete();
-                mKnownAch.clear();
-                rebuildDrawer();
-                android.widget.Toast.makeText(this, "Достижения сброшены", android.widget.Toast.LENGTH_SHORT).show();
-            })
-            .setPositiveButton("Закрыть", null).show();
+        com.hatkid.mkxpz.ui.BsDialogs.showAchievements(this, () -> {
+            mKnownAch.clear();
+            rebuildDrawer();
+            android.widget.Toast.makeText(this, "Достижения сброшены", android.widget.Toast.LENGTH_SHORT).show();
+        });
     }
 
     private long mLastBack;
@@ -771,7 +759,7 @@ public class MainActivity extends SDLActivity
             nativeRequestQuit();
             return;
         }
-        Ui.confirm(this, getString(R.string.quit), getString(R.string.quit_confirm), this::finish);
+        com.hatkid.mkxpz.ui.BsDialogs.showConfirm(this, "Выйти из игры?", "Несохранённый прогресс будет потерян.", "Отмена", "Выйти", this::finish);
     }
 
     public static native void nativeRequestQuit();

@@ -156,7 +156,7 @@ public class BsHubActivity extends Activity
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         heroLp.bottomMargin = dp(14);
 
-        TextView tag = label("ANDROID PORT  •  MKXP-Z", 11, ON_MILK, true);
+        TextView tag = label("ANDROID PORT  •  GERCEG", 11, ON_MILK, true);
         tag.setBackground(surfaceDrawable(MILK_PRIMARY, 0, 100, false));
         tag.setPadding(dp(12), dp(4), dp(12), dp(4));
         LinearLayout.LayoutParams tagLp = new LinearLayout.LayoutParams(
@@ -263,15 +263,14 @@ public class BsHubActivity extends Activity
         trackLp.bottomMargin = dp(8);
         ach.addView(track, trackLp);
 
-        ach.addView(label("Офлайн-прогресс • Нажми для управления", 12, TEXT_SECONDARY, false));
+        ach.addView(label("Офлайн-прогресс • Нажми, чтобы открыть список", 12, TEXT_SECONDARY, false));
         root.addView(ach, achLp);
 
         // 4. Bottom Tonal Actions Row
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
 
-        TextView btnImport = makeTonalButton("Импорт / Файлы", v ->
-            startActivity(new Intent(this, LauncherActivity.class)));
+        TextView btnImport = makeTonalButton("Достижения", v -> showAchievementsInfo());
         LinearLayout.LayoutParams b1 = new LinearLayout.LayoutParams(0, dp(48), 1f);
         b1.rightMargin = dp(8);
         row.addView(btnImport, b1);
@@ -435,25 +434,25 @@ public class BsHubActivity extends Activity
 
     private void showAchievementsInfo()
     {
-        int got = countUnlockedAchievements();
-        new AlertDialog.Builder(this)
-            .setTitle("Достижения (" + got + " / " + TOTAL_ACH + ")")
-            .setMessage("Полный список всех 65 достижений доступен в верхнем меню во время игры.\n\nПри получении нового достижения появляется всплывающее уведомление.")
-            .setNeutralButton("Сбросить", (d, w) -> {
-                achievementsFile().delete();
-                refreshState();
-                Toast.makeText(this, "Прогресс достижений сброшен", Toast.LENGTH_SHORT).show();
-            })
-            .setPositiveButton("Закрыть", null)
-            .show();
+        com.hatkid.mkxpz.ui.BsDialogs.showAchievements(this, () -> {
+            refreshState();
+            Toast.makeText(this, "Прогресс достижений сброшен", Toast.LENGTH_SHORT).show();
+        });
     }
 
     private void showAboutDialog()
     {
-        new AlertDialog.Builder(this)
-            .setTitle("Black Souls — Android Port")
-            .setMessage("Порт разработал: Gerceg\n\nДвижок: mkxp-z (RPG Maker VX Ace)\nОсобенности:\n• Верхнее монохромное меню\n• Подвижный стик и крестовина\n• Экран 16:9 / 4:3 на лету\n• Английский и русский ввод имени\n• 65 офлайн-достижений с уведомлениями")
-            .setPositiveButton("ОК", null)
-            .show();
+        com.hatkid.mkxpz.ui.BsDialogs.showMessage(
+            this,
+            "Black Souls — Android Port",
+            "Порт разработал: Gerceg\n\n"
+            + "Основа: движок mkxp-z\n\n"
+            + "• Верхнее монохромное меню\n"
+            + "• Подвижный стик и крестовина\n"
+            + "• Экран 16:9 / 4:3 на лету\n"
+            + "• Английский и русский ввод имени\n"
+            + "• 65 офлайн-достижений со всплывающими уведомлениями",
+            "Закрыть"
+        );
     }
 }
