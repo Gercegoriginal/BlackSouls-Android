@@ -58,6 +58,8 @@ public class BsHubActivity extends Activity
 
     private boolean mLaunchPromptShown = false;
     private boolean mExtracting = false;
+    private static final int REQ_IMPORT_SAVE = 9104;
+    private TextView mGameLangBadge;
 
     @Override
     protected void onCreate(Bundle savedInstanceState)
@@ -432,6 +434,23 @@ public class BsHubActivity extends Activity
             });
         addDivider(settings);
 
+        mGameLangBadge = addSettingRow(settings,
+            en ? "Game Language" : "Язык игры",
+            en ? "Switches Data folder (RU / EN) while keeping saves" : "Переключает папку Data (RU / EN), сейвы сохраняются",
+            () -> {
+                boolean nextEn = !isGameEn();
+                setGameEn(nextEn);
+                applyGameLanguage(nextEn);
+                refreshState();
+            });
+        addDivider(settings);
+
+        addSettingRow(settings,
+            en ? "Import Save File" : "Импорт сохранений",
+            en ? "Copy .rvdata2 save into Black Souls folder" : "Скопировать файл сохранения (.rvdata2) в папку игры",
+            this::openSavePicker);
+        addDivider(settings);
+
         mLangBadge = addSettingRow(settings,
             en ? "Language" : "Язык интерфейса",
             en ? "Hub, in-game menu, buttons and achievements" : "Хаб, верхнее меню, кнопки и достижения",
@@ -606,6 +625,9 @@ public class BsHubActivity extends Activity
         mFpsBadge.setBackground(surfaceDrawable(fps ? MILK_PRIMARY : BG_TONAL, STROKE_SUBTLE, 100, false));
         mFpsBadge.setTextColor(fps ? ON_MILK : TEXT_SECONDARY);
         mLangBadge.setText(en ? "EN" : "RU");
+        if (mGameLangBadge != null) {
+            mGameLangBadge.setText(isGameEn() ? "EN" : "RU");
+        }
 
         int unlocked = BsDialogs.countUnlocked(this);
         mAchCountBadge.setText(unlocked + " / " + TOTAL_ACH);
@@ -663,5 +685,154 @@ public class BsHubActivity extends Activity
             "Telegram",
             this::openTelegram
         );
+    }
+
+    private boolean isGameEn()
+    {
+        return getSharedPreferences("bs_port_prefs", MODE_PRIVATE).getBoolean("game_lang_en", false);
+    }
+
+    private void setGameEn(boolean en)
+    {
+        getSharedPreferences("bs_port_prefs", MODE_PRIVATE).edit().putBoolean("game_lang_en", en).apply();
+    }
+
+    private void applyGameLanguage(boolean wantEn)
+    {
+        boolean enUi = BsPrefs.isEn(this);
+        java.io.File gameDir = new java.io.File(com.hatkid.mkxpz.AppPaths.games(this), "BlackSouls");
+        java.io.File activeData = new java.io.File(gameDir, "Data");
+        java.io.File ruDir = new java.io.File(gameDir, "Data_ru");
+        java.io.File enDir = new java.io.File(gameDir, "Data_en");
+
+        try {
+            if (!ruDir.isDirectory() && activeData.isDirectory()) {
+                moveOrCopyDir(activeData, ruDir);
+            }
+            if (wantEn && !enDir.isDirectory()) {
+                extractSubdirFromZip("Data_en/", enDir);
+            }
+            java.io.File src = wantEn ? enDir : ruDir;
+            if (!src.isDirectory()) {
+                Toast.makeText(this, enUi ? "EN data not found in package" : "Английские данные не найдены в пакете", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (activeData.exists()) deleteRecursive(activeData);
+            copyDirRecursive(src, activeData);
+            Toast.makeText(this, (enUi ? "Game language: " : "Язык игры: ") + (wantEn ? "EN" : "RU"), Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "Lang switch error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void extractSubdirFromZip(String prefix, java.io.File outDir) throws Exception
+    {
+        outDir.mkdirs();
+        String canon = outDir.getCanonicalPath() + java.io.File.separator;
+        byte[] buf = new byte[65536];
+        try (java.util.zip.ZipInputStream zis = new java.util.zip.ZipInputStream(new java.io.BufferedInputStream(getAssets().open("bs_game.zip"), 65536))) {
+            java.util.zip.ZipEntry ze;
+            while ((ze = zis.getNextEntry()) != null) {
+                String n = ze.getName();
+                if (!n.startsWith(prefix) || n.length() <= prefix.length()) { zis.closeEntry(); continue; }
+                String rel = n.substring(prefix.length());
+                java.io.File f = new java.io.File(outDir, rel);
+                if (!f.getCanonicalPath().startsWith(canon)) { zis.closeEntry(); continue; }
+                if (ze.isDirectory()) { f.mkdirs(); }
+                else {
+                    if (f.getParentFile() != null) f.getParentFile().mkdirs();
+                    try (java.io.FileOutputStream fos = new java.io.FileOutputStream(f)) {
+                        int r;
+                        while ((r = zis.read(buf)) > 0) fos.write(buf, 0, r);
+                    }
+                }
+                zis.closeEntry();
+            }
+        }
+    }
+
+    private static void copyDirRecursive(java.io.File src, java.io.File dst) throws Exception
+    {
+        if (src.isDirectory()) {
+            dst.mkdirs();
+            java.io.File[] ch = src.listFiles();
+            if (ch != null) for (java.io.File c : ch) copyDirRecursive(c, new java.io.File(dst, c.getName()));
+        } else if (src.isFile()) {
+            if (dst.getParentFile() != null) dst.getParentFile().mkdirs();
+            try (java.io.InputStream in = new java.io.FileInputStream(src);
+                 java.io.OutputStream out = new java.io.FileOutputStream(dst)) {
+                byte[] b = new byte[65536];
+                int r;
+                while ((r = in.read(b)) > 0) out.write(b, 0, r);
+            }
+        }
+    }
+
+    private static void moveOrCopyDir(java.io.File src, java.io.File dst) throws Exception
+    {
+        if (src.renameTo(dst)) return;
+        copyDirRecursive(src, dst);
+        deleteRecursive(src);
+    }
+
+    private static void deleteRecursive(java.io.File f)
+    {
+        if (f.isDirectory()) {
+            java.io.File[] ch = f.listFiles();
+            if (ch != null) for (java.io.File c : ch) deleteRecursive(c);
+        }
+        f.delete();
+    }
+
+    private void openSavePicker()
+    {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        startActivityForResult(intent, REQ_IMPORT_SAVE);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data)
+    {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_IMPORT_SAVE || resultCode != RESULT_OK || data == null) return;
+        java.util.List<android.net.Uri> uris = new java.util.ArrayList<>();
+        if (data.getClipData() != null) {
+            for (int i = 0; i < data.getClipData().getItemCount(); i++) {
+                uris.add(data.getClipData().getItemAt(i).getUri());
+            }
+        } else if (data.getData() != null) {
+            uris.add(data.getData());
+        }
+        java.io.File gameDir = new java.io.File(com.hatkid.mkxpz.AppPaths.games(this), "BlackSouls");
+        gameDir.mkdirs();
+        int copied = 0;
+        for (android.net.Uri u : uris) {
+            String name = queryDisplayName(u);
+            if (name == null || name.trim().isEmpty()) name = "Save_imported_" + (copied + 1) + ".rvdata2";
+            name = name.replaceAll("[^a-zA-Z0-9._-]", "_");
+            java.io.File outF = new java.io.File(gameDir, name);
+            try (java.io.InputStream in = getContentResolver().openInputStream(u);
+                 java.io.OutputStream out = new java.io.FileOutputStream(outF)) {
+                if (in != null) {
+                    byte[] b = new byte[65536];
+                    int r;
+                    while ((r = in.read(b)) > 0) out.write(b, 0, r);
+                    copied++;
+                }
+            } catch (Exception ignored) {}
+        }
+        boolean en = BsPrefs.isEn(this);
+        Toast.makeText(this, en ? ("Imported saves: " + copied) : ("Импортировано файлов: " + copied), Toast.LENGTH_SHORT).show();
+    }
+
+    private String queryDisplayName(android.net.Uri uri)
+    {
+        try (android.database.Cursor c = getContentResolver().query(uri, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst()) return c.getString(0);
+        } catch (Exception ignored) {}
+        return uri.getLastPathSegment();
     }
 }
