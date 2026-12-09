@@ -811,7 +811,7 @@ public class TouchOverlay extends FrameLayout
         selected = c;
         if (selLabel != null) {
             selLabel.setText(c == null ? "Выбери кнопку"
-                : (TouchControl.DPAD.equals(c.type) ? (stickMode ? "Стик" : "Крест") : TouchControl.MOUSE.equals(c.type) ? "Мышь" : c.label));
+                : (TouchControl.DPAD.equals(c.type) ? (isStickMode() ? "Стик" : "Крест") : TouchControl.MOUSE.equals(c.type) ? "Мышь" : c.label));
             sizeBar.setEnabled(c != null);
             alphaBar.setEnabled(c != null);
             if (c != null) {
