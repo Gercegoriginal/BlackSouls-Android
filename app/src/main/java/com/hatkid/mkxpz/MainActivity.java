@@ -275,10 +275,11 @@ public class MainActivity extends SDLActivity
                 if (script != null)
                     preload.put(script.getAbsolutePath());
             }
-            boolean bsWide = getSharedPreferences("bs_port_prefs", MODE_PRIVATE).getBoolean("widescreen_16_9", true);
-            writeWideFlag(bsWide);
-            conf.put("fixedAspectRatio", !bsWide);
-            conf.put("smoothScaling", bsWide);
+            int aspectMode = getSharedPreferences("bs_port_prefs", MODE_PRIVATE).getInt("aspect_mode", 0);
+            boolean stretch = (aspectMode != 1);
+            writeWideFlag(stretch);
+            conf.put("fixedAspectRatio", !stretch);
+            conf.put("smoothScaling", stretch);
             File bsPatch = extractAsset("patches/blacksouls_patch.rb", "patch_blacksouls.rb");
             if (bsPatch != null)
                 preload.put(bsPatch.getAbsolutePath());
@@ -418,10 +419,14 @@ public class MainActivity extends SDLActivity
     {
         sShowFps = Prefs.get(this).getBoolean("show_fps", false);
         mFpsView = new android.widget.TextView(this);
-        mFpsView.setTextColor(0xFF00FF00);
-        mFpsView.setTextSize(12);
-        mFpsView.setBackgroundColor(0x88000000);
-        mFpsView.setPadding(Ui.dp(this, 6), Ui.dp(this, 2), Ui.dp(this, 6), Ui.dp(this, 2));
+        mFpsView.setTextColor(0xFFDDD8CE);
+        mFpsView.setTextSize(11);
+        android.graphics.drawable.GradientDrawable fpsBg = new android.graphics.drawable.GradientDrawable();
+        fpsBg.setColor(0xCC1D1C1A);
+        fpsBg.setStroke(Math.max(1, Ui.dp(this, 1)), 0xFF33302C);
+        fpsBg.setCornerRadius(Ui.dp(this, 10));
+        mFpsView.setBackground(fpsBg);
+        mFpsView.setPadding(Ui.dp(this, 8), Ui.dp(this, 3), Ui.dp(this, 8), Ui.dp(this, 3));
         mFpsView.setText("-- FPS");
         mFpsView.setVisibility(sShowFps ? android.view.View.VISIBLE : android.view.View.GONE);
         RelativeLayout.LayoutParams flp = new RelativeLayout.LayoutParams(
@@ -456,6 +461,8 @@ public class MainActivity extends SDLActivity
         mDrawer = new SideDrawer(this);
         mLayout.addView(mDrawer, new RelativeLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        if (mLayout != null) mLayout.setBackgroundColor(0xFF000000);
+        applySurfaceAspect();
         rebuildDrawer();
         startAchievementWatcher();
     }
@@ -466,53 +473,119 @@ public class MainActivity extends SDLActivity
         return mMenuButton != null ? mMenuButton.getId() : android.view.View.NO_ID;
     }
 
+    private boolean isEn()
+    {
+        return "en".equals(getSharedPreferences("bs_port_prefs", MODE_PRIVATE).getString("lang", "ru"));
+    }
+
+    private void applySurfaceAspect()
+    {
+        if (mLayout == null || mSurface == null) return;
+        mLayout.post(() -> {
+            int sw = mLayout.getWidth();
+            int sh = mLayout.getHeight();
+            if (sw <= 0 || sh <= 0) return;
+            int mode = getSharedPreferences("bs_port_prefs", MODE_PRIVATE).getInt("aspect_mode", 0);
+            int targetW = sw;
+            if (mode == 0) {
+                // Умеренный растяг 16:10 — аккуратные небольшие полосы по бокам
+                targetW = Math.min(sw, Math.round(sh * 1.60f));
+            }
+            RelativeLayout.LayoutParams slp = new RelativeLayout.LayoutParams(
+                targetW, ViewGroup.LayoutParams.MATCH_PARENT);
+            slp.addRule(RelativeLayout.CENTER_IN_PARENT);
+            mSurface.setLayoutParams(slp);
+            writeWideFlag(mode != 1);
+        });
+    }
+
+    private void updateFpsLabel()
+    {
+        if (!sShowFps || mFpsView == null) return;
+        try {
+            File f = new File(AppPaths.runtime(this), "bs_fps.txt");
+            if (f.isFile()) {
+                try (InputStream in = new java.io.FileInputStream(f)) {
+                    byte[] b = new byte[(int) Math.min(16, f.length())];
+                    int n = in.read(b);
+                    if (n > 0) mFpsView.setText(new String(b, 0, n, "UTF-8").trim() + " FPS");
+                }
+            }
+        } catch (Exception ignored) {}
+    }
+
     public void rebuildDrawer()
     {
+        boolean en = isEn();
+        android.content.SharedPreferences sp = getSharedPreferences("bs_port_prefs", MODE_PRIVATE);
+        int mode = sp.getInt("aspect_mode", 0);
+        boolean ruBtns = sp.getBoolean("ru_buttons", false);
+
         mDrawer.clearItems();
-        mDrawer.addHeader("Black Souls", "Порт разработал: Gerceg");
-        mDrawer.addItem(R.drawable.ic_play, "Продолжить игру", () -> {});
+        mDrawer.addHeader("Black Souls", en ? "Android Port by Gerceg" : "Порт разработал: Gerceg");
+        mDrawer.addItem(R.drawable.ic_play, en ? "Resume" : "Продолжить игру", () -> {});
         if (mTouch != null)
-            mDrawer.addItem(R.drawable.ic_gamepad, mTouch.isStickMode() ? "Управление: Стик" : "Управление: Крестовина", () -> {
+            mDrawer.addItem(R.drawable.ic_gamepad,
+                en ? (mTouch.isStickMode() ? "Controls: Stick" : "Controls: D-Pad")
+                   : (mTouch.isStickMode() ? "Управление: Стик" : "Управление: Крестовина"), () -> {
                 mTouch.setStickMode(!mTouch.isStickMode());
                 rebuildDrawer();
             });
-        mDrawer.addItem(R.drawable.ic_gamepad, mGamepadWanted ? "Скрыть кнопки" : "Показать кнопки",
-            () -> {
-                mGamepadWanted = !mGamepadWanted;
-                Prefs.setShowGamepad(this, mGamepadWanted);
-                if (mTouch != null)
-                    mTouch.setVisibility(mGamepadWanted ? android.view.View.VISIBLE : android.view.View.GONE);
-                rebuildDrawer();
-            });
-        mDrawer.addItem(R.drawable.ic_gamepad, "Редактор кнопок", () -> {
+        mDrawer.addItem(R.drawable.ic_gamepad,
+            en ? (ruBtns ? "Button Labels: RU" : "Button Labels: EN")
+               : (ruBtns ? "Подписи кнопок: РУС" : "Подписи кнопок: ENG"), () -> {
+            sp.edit().putBoolean("ru_buttons", !ruBtns).apply();
+            if (mTouch != null) mTouch.invalidate();
+            rebuildDrawer();
+        });
+        mDrawer.addItem(R.drawable.ic_gamepad,
+            en ? (mGamepadWanted ? "Hide Controls" : "Show Controls")
+               : (mGamepadWanted ? "Скрыть кнопки" : "Показать кнопки"), () -> {
+            mGamepadWanted = !mGamepadWanted;
+            Prefs.setShowGamepad(this, mGamepadWanted);
+            if (mTouch != null)
+                mTouch.setVisibility(mGamepadWanted ? android.view.View.VISIBLE : android.view.View.GONE);
+            rebuildDrawer();
+        });
+        mDrawer.addItem(R.drawable.ic_gamepad, en ? "Edit Controls" : "Редактор кнопок", () -> {
             if (mTouch == null) return;
             if (mMenuButton != null) mMenuButton.setVisibility(android.view.View.GONE);
             mTouch.startEditor();
         });
-        if (mTouch != null)
-            mDrawer.addItem(R.drawable.ic_info, mTouch.isMouseMode() ? "Режим мыши: Вкл" : "Режим мыши: Выкл", () -> {
-                mTouch.setMouseMode(!mTouch.isMouseMode());
-                rebuildDrawer();
-            });
-        boolean wide = getSharedPreferences("bs_port_prefs", MODE_PRIVATE).getBoolean("widescreen_16_9", true);
-        mDrawer.addItem(R.drawable.ic_info, wide ? "Экран: 16:9 (Весь экран)" : "Экран: 4:3 (Оригинал)", () -> {
-            boolean next = !wide;
-            getSharedPreferences("bs_port_prefs", MODE_PRIVATE).edit().putBoolean("widescreen_16_9", next).apply();
-            writeWideFlag(next);
+
+        String aspectLabel;
+        if (mode == 0) aspectLabel = en ? "Screen: 16:10 (Balanced)" : "Экран: 16:10 (Умеренный)";
+        else if (mode == 1) aspectLabel = en ? "Screen: 4:3 (Original)" : "Экран: 4:3 (Оригинал)";
+        else aspectLabel = en ? "Screen: Fullscreen" : "Экран: Полный экран";
+
+        mDrawer.addItem(R.drawable.ic_info, aspectLabel, () -> {
+            int next = (mode + 1) % 3;
+            sp.edit().putInt("aspect_mode", next).apply();
+            applySurfaceAspect();
             rebuildDrawer();
         });
+
         int achCount = countUnlockedAchievements();
-        mDrawer.addItem(R.drawable.ic_info, "Достижения (" + achCount + " / 65)", this::showAchievementsDialog);
-        mDrawer.addSection("Инструменты");
-        mDrawer.addItem(R.drawable.ic_info, sShowFps ? "Скрыть FPS" : "Показать FPS", () -> {
+        mDrawer.addItem(R.drawable.ic_info,
+            (en ? "Achievements (" : "Достижения (") + achCount + " / 65)", this::showAchievementsDialog);
+
+        mDrawer.addSection(en ? "Settings" : "Инструменты");
+        mDrawer.addItem(R.drawable.ic_info, en ? "Language: English" : "Язык: Русский", () -> {
+            boolean nextEn = !en;
+            sp.edit().putString("lang", nextEn ? "en" : "ru").putBoolean("ru_buttons", !nextEn).apply();
+            if (mTouch != null) mTouch.invalidate();
+            rebuildDrawer();
+        });
+        mDrawer.addItem(R.drawable.ic_info,
+            en ? (sShowFps ? "Hide FPS" : "Show FPS")
+               : (sShowFps ? "Скрыть FPS" : "Показать FPS"), () -> {
             sShowFps = !sShowFps;
             Prefs.get(this).edit().putBoolean("show_fps", sShowFps).apply();
             if (mFpsView != null)
                 mFpsView.setVisibility(sShowFps ? android.view.View.VISIBLE : android.view.View.GONE);
             rebuildDrawer();
         });
-        mDrawer.addItem(R.drawable.ic_file, "Экспорт лога", this::exportLog);
-        mDrawer.addItem(R.drawable.ic_exit, "Выход", this::requestQuit);
+        mDrawer.addItem(R.drawable.ic_exit, en ? "Quit Game" : "Выход", this::requestQuit);
     }
 
     private void writeWideFlag(boolean wide)
@@ -657,7 +730,8 @@ public class MainActivity extends SDLActivity
                     }
                 }
                 if (!mAchToastShowing && !mAchQueue.isEmpty()) showNextAchToast();
-                mAchHandler.postDelayed(this, 1500);
+                updateFpsLabel();
+                mAchHandler.postDelayed(this, 1000);
             }
         }, 1500);
     }

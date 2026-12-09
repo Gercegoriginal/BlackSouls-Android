@@ -3,6 +3,9 @@
 module BsPort
   ACH_FILE = File.join(File.dirname(__FILE__), "bs_achievements.json")
   WIDE_FILE = File.join(File.dirname(__FILE__), "bs_wide.txt")
+  FPS_FILE  = File.join(File.dirname(__FILE__), "bs_fps.txt")
+  @fps_frames = 0
+  @fps_last = Time.now
   BS_EN1 = [
     "A","B","C","D","E","a","b","c","d","e",
     "F","G","H","I","J","f","g","h","i","j",
@@ -347,7 +350,21 @@ module BsPort
   rescue StandardError
   end
 
+  def self.update_fps
+    @fps_frames += 1
+    now = Time.now
+    dt = now - @fps_last
+    if dt >= 1.0
+      fps = (@fps_frames / dt).round
+      File.write(FPS_FILE, fps.to_s) rescue nil
+      @fps_frames = 0
+      @fps_last = now
+    end
+  rescue StandardError
+  end
+
   def self.tick
+    update_fps
     install_hooks if !@hooked && defined?(Window_NameInput)
     @tick += 1
     apply_aspect if (@tick % 30) == 1
@@ -361,5 +378,29 @@ class << Graphics
   def update
     BsPort.tick
     __bs_port_update
+  end
+end
+
+# Фикс квадратиков (□) вместо японских счетных символов (個, ×, полноширинных знаков)
+class Bitmap
+  alias_method :__bs_draw_text, :draw_text unless method_defined?(:__bs_draw_text)
+  def draw_text(*args)
+    idx = args[0].is_a?(Rect) ? 1 : 4
+    if args[idx].is_a?(String)
+      s = args[idx]
+      if s.match?(/[個×✕✖・　「」『』～：！？]/)
+        args[idx] = s.gsub("個", " шт.")
+                     .gsub(/[×✕✖]/, "x")
+                     .gsub("　", " ")
+                     .gsub("・", "·")
+                     .gsub(/[「『]/, """)
+                     .gsub(/[」』]/, """)
+                     .gsub("～", "~")
+                     .gsub("：", ":")
+                     .gsub("！", "!")
+                     .gsub("？", "?")
+      end
+    end
+    __bs_draw_text(*args)
   end
 end

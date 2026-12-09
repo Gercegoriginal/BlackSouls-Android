@@ -228,6 +228,11 @@ public class TouchOverlay extends FrameLayout
         cv.drawCircle(cx, cy, r, fill);
         cv.drawCircle(cx, cy, r, stroke);
         String t = TouchControl.MOUSE.equals(c.type) ? "🖱" : c.label;
+        if (!TouchControl.MOUSE.equals(c.type) && ctx.getSharedPreferences("bs_port_prefs", Context.MODE_PRIVATE).getBoolean("ru_buttons", false)) {
+            if ("RUN".equals(t)) t = "БЕГ";
+            else if ("SKIP".equals(t)) t = "ПРОП";
+            else if ("OK".equals(t)) t = "ОК";
+        }
         float ts = r * (t.length() <= 2 ? 0.8f : t.length() <= 4 ? 0.5f : 0.38f);
         textP.setTextSize(ts);
         cv.drawText(t, cx, cy + ts * 0.35f, textP);

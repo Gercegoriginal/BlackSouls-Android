@@ -1,7 +1,6 @@
 package com.hatkid.mkxpz.ui;
 
 import android.content.Context;
-import android.graphics.Color;
 import android.graphics.PorterDuff;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
@@ -16,17 +15,17 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 /**
- * Top-aligned monochrome drawer (porcelain white & velvet black) for Black Souls port.
+ * Top-aligned dark Material 3 drawer matching BsHubActivity palette.
  */
 public class SideDrawer extends FrameLayout
 {
-    private static final int COLOR_BG       = 0xFFDDD8CE; // нежно-белый / фарфоровый
-    private static final int COLOR_HEADER   = 0xFF141414; // бархатно-чёрный
-    private static final int COLOR_TEXT     = 0xFF141414; // глубокий чёрный
-    private static final int COLOR_SUBTITLE = 0xFFA8A298; // мягкий серый в шапке
-    private static final int COLOR_SECTION  = 0xFF5A554E; // графитовый для заголовков секций
-    private static final int COLOR_DIVIDER  = 0x22000000; // тонкий разделитель
-    private static final int COLOR_BORDER   = 0xFF141414; // контур панели
+    private static final int COLOR_BG       = 0xFF1D1C1A;
+    private static final int COLOR_HEADER   = 0xFF121110;
+    private static final int COLOR_TEXT     = 0xFFEAE5DC;
+    private static final int COLOR_MILK     = 0xFFDDD8CE;
+    private static final int COLOR_SUBTITLE = 0xFF9E988E;
+    private static final int COLOR_DIVIDER  = 0x26DDD8CE;
+    private static final int COLOR_BORDER   = 0xFF33302C;
 
     private final View scrim;
     private final LinearLayout panel;
@@ -48,10 +47,10 @@ public class SideDrawer extends FrameLayout
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setClickable(true);
 
-        float r = Ui.dp(ctx, 18);
+        float r = Ui.dp(ctx, 24);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(COLOR_BG);
-        bg.setStroke(Ui.dp(ctx, 1), COLOR_BORDER);
+        bg.setStroke(Math.max(1, Ui.dp(ctx, 1)), COLOR_BORDER);
         bg.setCornerRadii(new float[] { 0f, 0f, 0f, 0f, r, r, r, r });
         panel.setBackground(bg);
 
@@ -70,10 +69,9 @@ public class SideDrawer extends FrameLayout
         panel.addView(scroll, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        // Аккуратная нижняя полоска-ручка для закрытия шторки
         View handle = new View(ctx);
         GradientDrawable handleBg = new GradientDrawable();
-        handleBg.setColor(0x44141414);
+        handleBg.setColor(0x55DDD8CE);
         handleBg.setCornerRadius(Ui.dp(ctx, 2));
         handle.setBackground(handleBg);
         LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(Ui.dp(ctx, 42), Ui.dp(ctx, 4));
@@ -102,7 +100,7 @@ public class SideDrawer extends FrameLayout
         int p = Ui.dp(ctx, 20);
         h.setPadding(p, Ui.dp(ctx, 18), p, Ui.dp(ctx, 16));
 
-        TextView t = Ui.text(ctx, title, 20, COLOR_BG);
+        TextView t = Ui.text(ctx, title, 20, COLOR_MILK);
         h.addView(t);
 
         if (subtitle != null) {
@@ -121,7 +119,7 @@ public class SideDrawer extends FrameLayout
         items.addView(div, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Ui.dp(ctx, 1))));
 
-        TextView t = Ui.text(ctx, title.toUpperCase(), 11, COLOR_SECTION);
+        TextView t = Ui.text(ctx, title.toUpperCase(), 11, COLOR_SUBTITLE);
         t.setPadding(Ui.dp(ctx, 20), Ui.dp(ctx, 10), Ui.dp(ctx, 20), Ui.dp(ctx, 4));
         items.addView(t);
     }
@@ -139,7 +137,7 @@ public class SideDrawer extends FrameLayout
         ImageView iv = new ImageView(ctx);
         if (icon != 0) {
             iv.setImageResource(icon);
-            iv.setColorFilter(COLOR_TEXT, PorterDuff.Mode.SRC_IN);
+            iv.setColorFilter(COLOR_MILK, PorterDuff.Mode.SRC_IN);
         }
         row.addView(iv, new LinearLayout.LayoutParams(Ui.dp(ctx, 22), Ui.dp(ctx, 22)));
 
@@ -155,43 +153,26 @@ public class SideDrawer extends FrameLayout
         return row;
     }
 
-    public void clearItems()
-    {
-        items.removeAllViews();
-    }
-
-    public boolean isOpen()
-    {
-        return open;
-    }
-
-    public void toggle()
-    {
-        if (open) close(); else open();
-    }
+    public void clearItems() { items.removeAllViews(); }
+    public boolean isOpen() { return open; }
+    public void toggle() { if (open) close(); else open(); }
 
     private int slideDistance()
     {
         int h = panel.getHeight();
-        if (h <= 0) {
-            h = panel.getLayoutParams().height;
-        }
-        if (h <= 0) {
-            h = (int) (getContext().getResources().getDisplayMetrics().heightPixels * 0.86f);
-        }
+        if (h <= 0) h = panel.getLayoutParams().height;
+        if (h <= 0) h = (int) (getContext().getResources().getDisplayMetrics().heightPixels * 0.86f);
         return h + Ui.dp(getContext(), 24);
     }
 
     public void open()
     {
-        if (open)
-            return;
+        if (open) return;
         open = true;
         bringToFront();
         scrim.setVisibility(VISIBLE);
         scrim.setAlpha(0f);
         scrim.animate().alpha(1f).setDuration(180).start();
-
         panel.setVisibility(VISIBLE);
         panel.setTranslationY(-slideDistance());
         panel.animate().translationY(0f).setDuration(220).start();
@@ -199,8 +180,7 @@ public class SideDrawer extends FrameLayout
 
     public void close()
     {
-        if (!open)
-            return;
+        if (!open) return;
         open = false;
         scrim.animate().alpha(0f).setDuration(160)
             .withEndAction(() -> scrim.setVisibility(GONE)).start();
@@ -209,14 +189,8 @@ public class SideDrawer extends FrameLayout
     }
 
     @Override
-    public boolean onInterceptTouchEvent(MotionEvent ev)
-    {
-        return false;
-    }
+    public boolean onInterceptTouchEvent(MotionEvent ev) { return false; }
 
     @Override
-    public boolean onTouchEvent(MotionEvent ev)
-    {
-        return open && super.onTouchEvent(ev);
-    }
+    public boolean onTouchEvent(MotionEvent ev) { return open && super.onTouchEvent(ev); }
 }
