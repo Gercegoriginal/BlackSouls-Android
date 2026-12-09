@@ -168,7 +168,7 @@ jobs:
         working-directory: app/jni
         run: |
           bash get_deps.sh
-          cd BlackSouls-Gerceg && sh make_xxd.sh
+          cd mkxp-z && sh make_xxd.sh
 
       - name: Download native builds
         uses: actions/download-artifact@v4
@@ -280,13 +280,7 @@ jobs:
 
             Android 4.4 (32-bit) / 5.0 (64-bit) to Android 17. 16 KB page devices supported.
 
-            Other platforms (added by the "Linux & iOS builds" job a few minutes later):
-            * `BlackSouls-Gerceg_*.deb`: Debian, Ubuntu, Mobian, Droidian (amd64 / arm64)
-            * `BlackSouls-Gerceg-*-postmarketos-*.apk`: postmarketOS / Alpine (not Android)
-            * `*.click`: Ubuntu Touch 24.04
-            * `BlackSouls-Gerceg-*-linux-*.tar.gz`: any Linux
-            * `BlackSouls-Gerceg-*-ios.ipa`: iOS / iPadOS 14+ (sideload with AltStore, SideStore, Sideloadly or TrollStore)
-          files: dist/*.apk
+                                                                                  files: dist/*.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
