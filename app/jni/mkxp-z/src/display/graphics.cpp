@@ -849,7 +849,7 @@ struct GraphicsPrivate {
             rebuildIntegerScaleBuffer();
         }
         
-        recalculateScreenSize(rtData);
+        recalculateScreenSize(rtData->config.fixedAspectRatio);
         updateScreenResoRatio(rtData);
         
         TEXFBO::init(frozenScene);
@@ -880,45 +880,37 @@ struct GraphicsPrivate {
     /* Enforces fixed aspect ratio, if desired */
     void recalculateScreenSize(bool fixedAspectRatio) {
         scSize = winSize;
+
         if (!fixedAspectRatio) {
-            int maxW = (int)(scSize.y * 1.60f);
-            if (scSize.x > maxW) {
-                scOffset.x = (scSize.x - maxW) / 2;
-                scSize.x = maxW;
-            }
-        }
-        
-        if (!fixedAspectRatio && integerLastMileScaling) {
-            scOffset = Vec2i(0, 0);
+            int targetW = (int)((float)winSize.y * 1.60f);
+            if (targetW > winSize.x) targetW = winSize.x;
+            scSize.x = targetW;
+            scSize.y = winSize.y;
+            scOffset.x = (winSize.x - scSize.x) / 2;
+            scOffset.y = 0;
             return;
         }
-        
+
         if (integerScaleActive && !integerLastMileScaling) {
             scOffset.x = ((winSize.x / 2) - (scRes.x / 2) * integerScaleFactor.x);
             scOffset.y = ((winSize.y / 2) - (scRes.y / 2) * integerScaleFactor.y);
-            
+
             scSize = Vec2i(scRes.x * integerScaleFactor.x, scRes.y * integerScaleFactor.y);
             return;
         }
-        
+
         float resRatio = (float)scRes.x / scRes.y;
         float winRatio = (float)winSize.x / winSize.y;
-        
-        if (!fixedAspectRatio) {
-            float targetW = (float)winSize.y * 1.60f;
-            if (targetW > (float)winSize.x) targetW = (float)winSize.x;
-            scSize.x = targetW;
-            scSize.y = (float)winSize.y;
-        } else {
-            if (resRatio > winRatio)
-                scSize.y = scSize.x / resRatio;
-            else if (resRatio < winRatio)
-                scSize.x = scSize.y * resRatio;
-        }
+
+        if (resRatio > winRatio)
+            scSize.y = scSize.x / resRatio;
+        else if (resRatio < winRatio)
+            scSize.x = scSize.y * resRatio;
+
         scOffset.x = (winSize.x - scSize.x) / 2.f;
         scOffset.y = (winSize.y - scSize.y) / 2.f;
     }
-    
+
     static int findHighestFittingScale(int base, int target) {
         int scale = 1;
         
@@ -983,7 +975,7 @@ struct GraphicsPrivate {
             
             /* some GL drivers change the viewport on window resize */
             glState.viewport.refresh();
-            recalculateScreenSize(threadData);
+            recalculateScreenSize(threadData->config.fixedAspectRatio);
             updateScreenResoRatio(threadData);
             
             SDL_Rect screen = {scOffset.x, scOffset.y, scSize.x, scSize.y};
@@ -1559,7 +1551,7 @@ bool Graphics::getFixedAspectRatio() const
 void Graphics::setFixedAspectRatio(bool value)
 {
     shState->config().fixedAspectRatio = value;
-    p->recalculateScreenSize(p->threadData);
+    p->recalculateScreenSize(p->threadData->config.fixedAspectRatio);
     p->findHighestIntegerScale();
     p->recalculateScreenSize(p->threadData->config.fixedAspectRatio);
     p->updateScreenResoRatio(p->threadData);
