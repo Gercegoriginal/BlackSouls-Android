@@ -17,12 +17,12 @@ android {
     ndkVersion = '25.2.9519653'
 
     defaultConfig {
-        applicationId = 'com.hatkid.mkxpz'
+        applicationId = 'com.gerceg.blacksouls'
         // Android 4.4 KitKat (32-bit ABIs). 64-bit ABIs need Android 5.0+.
         minSdk = 19
         targetSdk = 37
-        versionCode = 30
-        versionName = '0.3.0'
+        versionCode = 1
+        versionName = '1.0.0'
 
         externalNativeBuild {
             ndkBuild {

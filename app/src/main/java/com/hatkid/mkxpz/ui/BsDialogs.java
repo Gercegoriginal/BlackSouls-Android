@@ -94,6 +94,15 @@ public final class BsDialogs
         return new File(AppPaths.runtime(ctx), "bs_achievements.json");
     }
 
+    public static int countUnlocked(Context ctx)
+    {
+        JSONObject unlocked = readAchievements(ctx);
+        int got = 0;
+        for (String[] row : getAchList(ctx))
+            if (unlocked.optBoolean(row[0], false)) got++;
+        return got;
+    }
+
     public static JSONObject readAchievements(Context ctx)
     {
         try {

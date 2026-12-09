@@ -639,96 +639,14 @@ public class MainActivity extends SDLActivity
 
     private int countUnlockedAchievements()
     {
-        return readAchievements().length();
+        return com.hatkid.mkxpz.ui.BsDialogs.countUnlocked(this);
     }
-
-    private static final String[][] BS_ACH_LIST = {
-            {"first_step", "Пробуждение в тумане — Начать путь"},
-            {"name_chosen", "Имя заблудшего — Ввести имя героя"},
-            {"first_save", "У костра — Сохранить игру"},
-            {"first_battle", "Первая кровь — Вступить в первый бой"},
-            {"first_victory", "Выживший — Победить в бою"},
-            {"souls_1000", "Собиратель душ I — 1 000 душ"},
-            {"souls_10000", "Собиратель душ II — 10 000 душ"},
-            {"souls_50000", "Собиратель душ III — 50 000 душ"},
-            {"souls_100000", "Повелитель душ — 100 000 душ"},
-            {"lvl_5", "Закалка I — 5 уровень"},
-            {"lvl_10", "Закалка II — 10 уровень"},
-            {"lvl_20", "Закалка III — 20 уровень"},
-            {"lvl_35", "Ветеран тумана — 35 уровень"},
-            {"lvl_50", "Нежить-ветеран — 50 уровень"},
-            {"lvl_75", "Полубог — 75 уровень"},
-            {"lvl_99", "Предел силы — 99 уровень"},
-            {"steps_100", "Первые шаги — 100 шагов"},
-            {"steps_1000", "Странник — 1 000 шагов"},
-            {"steps_5000", "Исследователь — 5 000 шагов"},
-            {"steps_15000", "Неутомимый путник — 15 000 шагов"},
-            {"time_1h", "Час во тьме — 1 час в игре"},
-            {"time_5h", "Пять часов безумия — 5 часов"},
-            {"time_10h", "Глубокое погружение — 10 часов"},
-            {"time_20h", "Пленник сказки — 20 часов"},
-            {"items_10", "Барахольщик I — 10 предметов"},
-            {"items_30", "Барахольщик II — 30 предметов"},
-            {"items_60", "Коллекционер — 60 предметов"},
-            {"weapons_5", "Арсенал I — 5 видов оружия"},
-            {"weapons_15", "Арсенал II — 15 видов оружия"},
-            {"weapons_30", "Мастер клинка — 30 видов оружия"},
-            {"armors_5", "Защита I — 5 элементов брони"},
-            {"armors_15", "Защита II — 15 элементов брони"},
-            {"armors_30", "Непробиваемый — 30 элементов брони"},
-            {"party_2", "Не один в темноте — 2 в отряде"},
-            {"party_3", "Отряд обречённых — 3 в отряде"},
-            {"party_4", "Полный состав — 4 в отряде"},
-            {"battles_10", "Охотник I — 10 боёв"},
-            {"battles_50", "Охотник II — 50 боёв"},
-            {"battles_150", "Жнец — 150 боёв"},
-            {"battles_300", "Воплощение битвы — 300 боёв"},
-            {"saves_5", "Осторожность — 5 сохранений"},
-            {"saves_25", "Привычка к костру — 25 сохранений"},
-            {"saves_50", "Хранитель пламени — 50 сохранений"},
-            {"hp_500", "Крепкое тело I — 500 макс. HP"},
-            {"hp_1500", "Крепкое тело II — 1 500 макс. HP"},
-            {"hp_5000", "Титаническая плоть — 5 000 макс. HP"},
-            {"mp_200", "Тайное знание I — 200 макс. MP"},
-            {"mp_500", "Тайное знание II — 500 макс. MP"},
-            {"atk_100", "Сокрушитель I — 100 атаки"},
-            {"atk_300", "Сокрушитель II — 300 атаки"},
-            {"atk_700", "Клинок рока — 700 атаки"},
-            {"def_100", "Бастион I — 100 защиты"},
-            {"def_300", "Бастион II — 300 защиты"},
-            {"mat_100", "Чародей I — 100 маг. атаки"},
-            {"mat_300", "Чародей II — 300 маг. атаки"},
-            {"agi_100", "Тень — 100 ловкости"},
-            {"luk_100", "Любимец судьбы — 100 удачи"},
-            {"skills_10", "Ученик — 10 навыков"},
-            {"skills_25", "Магистр — 25 навыков"},
-            {"skills_50", "Всезнающий — 50 навыков"},
-            {"rich_equip", "Полная экипировка — Все слоты заняты"},
-            {"deep_explore", "Забытые тропы — 10 локаций"},
-            {"world_walker", "Знаток королевства — 25 локаций"},
-            {"cartographer", "Картограф тумана — 50 локаций"},
-            {"true_hunter", "Властелин Black Souls — 50 достижений"}
-        };
 
     private final java.util.Set<String> mKnownAch = new java.util.HashSet<>();
     private final java.util.ArrayDeque<String[]> mAchQueue = new java.util.ArrayDeque<>();
     private android.os.Handler mAchHandler;
     private boolean mAchToastShowing = false;
     private android.view.View mAchToastView;
-
-    private static String iconForAch(String id)
-    {
-        if (id.startsWith("souls_")) return "❖";
-        if (id.startsWith("lvl_") || id.equals("true_hunter")) return "♛";
-        if (id.startsWith("battle") || id.startsWith("first_battle") || id.startsWith("first_victory") || id.startsWith("atk_") || id.startsWith("weapons_")) return "⚔";
-        if (id.startsWith("def_") || id.startsWith("armors_") || id.equals("rich_equip")) return "⛨";
-        if (id.startsWith("save") || id.equals("first_save")) return "🜂";
-        if (id.startsWith("steps_") || id.equals("first_step") || id.equals("deep_explore") || id.equals("world_walker") || id.equals("cartographer")) return "✦";
-        if (id.startsWith("time_")) return "⌛";
-        if (id.startsWith("hp_") || id.startsWith("mp_") || id.startsWith("mat_") || id.startsWith("skills_")) return "✧";
-        if (id.startsWith("party_")) return "♟";
-        return "★";
-    }
 
     private void startAchievementWatcher()
     {

@@ -57,16 +57,154 @@ public class BsHubActivity extends Activity
     private View mAchProgressTrack;
 
     private boolean mLaunchPromptShown = false;
+    private boolean mExtracting = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState)
     {
         super.onCreate(savedInstanceState);
-        if (BsPrefs.isDirectLaunch(this) && !getIntent().getBooleanExtra("open_hub", false)) {
+        if (!needsBundledExtract() && BsPrefs.isDirectLaunch(this) && !getIntent().getBooleanExtra("open_hub", false)) {
             if (tryDirectLaunch()) return;
         }
         styleWindow();
         buildUi();
+        if (needsBundledExtract()) {
+            startBundledExtract();
+        }
+    }
+
+    private boolean hasBundledGameAsset()
+    {
+        try (java.io.InputStream in = getAssets().open("bs_game.zip")) {
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private boolean needsBundledExtract()
+    {
+        java.io.File dir = new java.io.File(com.hatkid.mkxpz.AppPaths.games(this), "BlackSouls");
+        if (new java.io.File(dir, ".bs_ready_v1").isFile() && new java.io.File(dir, "Game.ini").isFile())
+            return false;
+        return hasBundledGameAsset();
+    }
+
+    private void startBundledExtract()
+    {
+        if (mExtracting) return;
+        mExtracting = true;
+        boolean en = BsPrefs.isEn(this);
+
+        android.app.Dialog dlg = new android.app.Dialog(this);
+        dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dlg.setCancelable(false);
+        dlg.setCanceledOnTouchOutside(false);
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(22), dp(20), dp(22), dp(20));
+        box.setBackground(surfaceDrawable(BG_CARD, STROKE_SUBTLE, 24, false));
+
+        TextView title = label(en ? "Installing Black Souls" : "Распаковка Black Souls", 18, MILK_PRIMARY, true);
+        TextView sub = label(en ? "Preparing game files, please wait..." : "Подготовка файлов игры, подождите...", 13, TEXT_SECONDARY, false);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        slp.topMargin = dp(6);
+        slp.bottomMargin = dp(14);
+
+        android.widget.ProgressBar bar = new android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(100);
+        bar.setProgress(0);
+        if (Build.VERSION.SDK_INT >= 21)
+            bar.setProgressTintList(ColorStateList.valueOf(MILK_PRIMARY));
+
+        TextView pct = label("0%", 12, TEXT_SECONDARY, true);
+        pct.setGravity(Gravity.END);
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        plp.topMargin = dp(8);
+
+        box.addView(title);
+        box.addView(sub, slp);
+        box.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8)));
+        box.addView(pct, plp);
+
+        dlg.setContentView(box);
+        if (dlg.getWindow() != null) {
+            dlg.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+            dlg.getWindow().setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.86f), ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+        dlg.show();
+
+        new Thread(() -> {
+            String err = null;
+            try {
+                long total = -1L;
+                try (android.content.res.AssetFileDescriptor afd = getAssets().openFd("bs_game.zip")) {
+                    total = afd.getLength();
+                } catch (Exception ignored) {}
+
+                java.io.File dest = new java.io.File(com.hatkid.mkxpz.AppPaths.games(this), "BlackSouls");
+                dest.mkdirs();
+                String canonDest = dest.getCanonicalPath() + java.io.File.separator;
+                final long fTotal = total;
+                final long[] readBytes = {0L};
+                final int[] lastPct = {-1};
+
+                java.io.InputStream raw = getAssets().open("bs_game.zip");
+                java.io.InputStream counted = new java.io.FilterInputStream(raw) {
+                    @Override public int read(byte[] b, int off, int len) throws java.io.IOException {
+                        int n = super.read(b, off, len);
+                        if (n > 0 && fTotal > 0) {
+                            readBytes[0] += n;
+                            int pVal = (int) Math.min(99, (readBytes[0] * 100L) / fTotal);
+                            if (pVal != lastPct[0]) {
+                                lastPct[0] = pVal;
+                                runOnUiThread(() -> {
+                                    bar.setProgress(pVal);
+                                    pct.setText(pVal + "%");
+                                });
+                            }
+                        }
+                        return n;
+                    }
+                };
+
+                byte[] buf = new byte[65536];
+                try (java.util.zip.ZipInputStream zis = new java.util.zip.ZipInputStream(new java.io.BufferedInputStream(counted, 65536))) {
+                    java.util.zip.ZipEntry ze;
+                    while ((ze = zis.getNextEntry()) != null) {
+                        java.io.File out = new java.io.File(dest, ze.getName());
+                        if (!out.getCanonicalPath().startsWith(canonDest)) continue;
+                        if (ze.isDirectory()) {
+                            out.mkdirs();
+                        } else {
+                            if (out.getParentFile() != null) out.getParentFile().mkdirs();
+                            try (java.io.FileOutputStream fos = new java.io.FileOutputStream(out)) {
+                                int r;
+                                while ((r = zis.read(buf)) > 0) fos.write(buf, 0, r);
+                            }
+                        }
+                        zis.closeEntry();
+                    }
+                }
+                new java.io.FileOutputStream(new java.io.File(dest, ".bs_ready_v1")).close();
+            } catch (Exception e) {
+                err = e.getMessage();
+            }
+            final String fErr = err;
+            runOnUiThread(() -> {
+                mExtracting = false;
+                try { dlg.dismiss(); } catch (Exception ignored) {}
+                if (fErr != null) {
+                    Toast.makeText(this, "Extract error: " + fErr, Toast.LENGTH_LONG).show();
+                }
+                refreshState();
+                if (BsPrefs.isDirectLaunch(this) && !getIntent().getBooleanExtra("open_hub", false)) {
+                    if (tryDirectLaunch()) return;
+                }
+                maybeAskLaunchMode();
+            });
+        }, "bs-extract").start();
     }
 
     private boolean tryDirectLaunch()
@@ -89,7 +227,7 @@ public class BsHubActivity extends Activity
 
     private void maybeAskLaunchMode()
     {
-        if (mLaunchPromptShown || BsPrefs.hasLaunchModeChoice(this)) return;
+        if (mExtracting || mLaunchPromptShown || BsPrefs.hasLaunchModeChoice(this)) return;
         mLaunchPromptShown = true;
         boolean en = BsPrefs.isEn(this);
         // По умолчанию фиксируем выбор "С лаунчером", а если нажмут "Сразу в игру" — переключим и запустим
@@ -469,7 +607,7 @@ public class BsHubActivity extends Activity
         mFpsBadge.setTextColor(fps ? ON_MILK : TEXT_SECONDARY);
         mLangBadge.setText(en ? "EN" : "RU");
 
-        int unlocked = BsDialogs.readAchievements(this).length();
+        int unlocked = BsDialogs.countUnlocked(this);
         mAchCountBadge.setText(unlocked + " / " + TOTAL_ACH);
         final int u = unlocked;
         mAchProgressTrack.post(() -> {

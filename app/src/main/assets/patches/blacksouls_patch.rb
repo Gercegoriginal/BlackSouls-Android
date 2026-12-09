@@ -37,11 +37,23 @@ module BsPort
 
   def self.input_window_class; @input_window_class; end
 
+  def self.valid_ach?(id)
+    BOSS_RULES.key?(id) || END_RULES.key?(id)
+  end
+
   def self.load_state
     @unlocked = {}
     return unless File.exist?(ACH_FILE)
     data = File.read(ACH_FILE)
-    data.scan(/"([a-z0-9_]+)"\s*:\s*true/) { |m| @unlocked[m[0]] = true }
+    dirty = false
+    data.scan(/"([A-Za-z0-9_]+)"\s*:\s*true/) do |m|
+      if valid_ach?(m[0])
+        @unlocked[m[0]] = true
+      else
+        dirty = true
+      end
+    end
+    save_state if dirty
   rescue StandardError
   end
 
@@ -52,6 +64,7 @@ module BsPort
   end
 
   def self.unlock(id)
+    return unless valid_ach?(id)
     # Если файл удалили кнопкой "Сбросить" в меню — синхронизируемся
     @unlocked.clear unless File.exist?(ACH_FILE)
     return if @unlocked[id]
@@ -223,7 +236,6 @@ module BsPort
 
         def on_input_ok
           @actor.name = @edit_window.name
-          BsPort.unlock("name_chosen")
           return_scene
         end
       end
