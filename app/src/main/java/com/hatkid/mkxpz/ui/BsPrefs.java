@@ -120,4 +120,30 @@ public final class BsPrefs
         try { o.put("show_fps", show); } catch (Exception ignored) {}
         write(ctx, o);
     }
+
+    public static boolean hasLaunchModeChoice(Context ctx) { return read(ctx).optBoolean("launch_mode_chosen", false); }
+    public static boolean isDirectLaunch(Context ctx) { return read(ctx).optBoolean("direct_launch", false); }
+    public static void setDirectLaunch(Context ctx, boolean direct)
+    {
+        JSONObject o = read(ctx);
+        try {
+            o.put("direct_launch", direct);
+            o.put("launch_mode_chosen", true);
+        } catch (Exception ignored) {}
+        write(ctx, o);
+    }
+
+    public static void clearTap(Context ctx)
+    {
+        try { new File(AppPaths.runtime(ctx), "bs_tap.txt").delete(); } catch (Exception ignored) {}
+    }
+
+    public static void writeTap(Context ctx, long seq, float x, float y, int w, int h)
+    {
+        if (w <= 0 || h <= 0) return;
+        String s = seq + " " + x + " " + y + " " + w + " " + h + "\n";
+        try (FileOutputStream fos = new FileOutputStream(new File(AppPaths.runtime(ctx), "bs_tap.txt"))) {
+            fos.write(s.getBytes("UTF-8"));
+        } catch (Exception ignored) {}
+    }
 }

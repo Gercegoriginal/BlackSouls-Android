@@ -466,16 +466,16 @@ public class TouchOverlay extends FrameLayout
         } else tapFxAlpha = 0f;
     }
 
+    private long lastTapSeq = 0L;
+
     private void sendAuthorTap(float x, float y)
     {
-        if (pendingMouseUp != null) { handler.removeCallbacks(pendingMouseUp); pendingMouseUp.run(); }
         tapFxX = x; tapFxY = y; tapFxAlpha = 1f;
         invalidate();
-        SDLActivity.onNativeMouse(0, MotionEvent.ACTION_MOVE, x, y, false);
-        SDLActivity.onNativeMouse(1, MotionEvent.ACTION_DOWN, x, y, false);
-        final float fx = x, fy = y;
-        pendingMouseUp = () -> { pendingMouseUp = null; SDLActivity.onNativeMouse(1, MotionEvent.ACTION_UP, fx, fy, false); };
-        handler.postDelayed(pendingMouseUp, 55);
+        long seq = System.currentTimeMillis();
+        if (seq <= lastTapSeq) seq = lastTapSeq + 1L;
+        lastTapSeq = seq;
+        com.hatkid.mkxpz.ui.BsPrefs.writeTap(ctx, seq, x, y, getWidth(), getHeight());
     }
 
     private void updateAuthorStick(float dx, float dy)

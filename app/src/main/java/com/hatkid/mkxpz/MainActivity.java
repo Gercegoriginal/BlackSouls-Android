@@ -278,6 +278,7 @@ public class MainActivity extends SDLActivity
             boolean moderate = com.hatkid.mkxpz.ui.BsPrefs.isModerateAspect(this);
             writeWideFlag(moderate);
             com.hatkid.mkxpz.ui.BsPrefs.syncTouchModeFile(this, com.hatkid.mkxpz.ui.BsPrefs.getControlMode(this));
+            com.hatkid.mkxpz.ui.BsPrefs.clearTap(this);
             conf.put("fixedAspectRatio", !moderate);
             conf.put("smoothScaling", moderate);
             File bsPatch = extractAsset("patches/blacksouls_patch.rb", "patch_blacksouls.rb");
@@ -548,6 +549,16 @@ public class MainActivity extends SDLActivity
 
         // Раздел 3: Экран и система
         mDrawer.addSection(en ? "Display & System" : "Экран и система");
+        boolean modAsp = com.hatkid.mkxpz.ui.BsPrefs.isModerateAspect(this);
+        mDrawer.addToggleItem(R.drawable.ic_info,
+            en ? "Aspect Ratio" : "Экран",
+            modAsp ? "16:10" : "4:3",
+            true, () -> {
+                boolean nv = !modAsp;
+                com.hatkid.mkxpz.ui.BsPrefs.setModerateAspect(this, nv);
+                writeWideFlag(nv);
+                rebuildDrawer();
+            });
         mDrawer.addToggleItem(R.drawable.ic_info,
             en ? "FPS Counter" : "Счётчик FPS",
             en ? (sShowFps ? "On" : "Off") : (sShowFps ? "Вкл" : "Выкл"),
@@ -566,6 +577,30 @@ public class MainActivity extends SDLActivity
                 if (mTouch != null) mTouch.invalidate();
                 rebuildDrawer();
             });
+        boolean direct = com.hatkid.mkxpz.ui.BsPrefs.isDirectLaunch(this);
+        mDrawer.addToggleItem(R.drawable.ic_play,
+            en ? "Start Mode" : "Режим запуска",
+            direct ? (en ? "Direct" : "Сразу в игру") : (en ? "Launcher" : "Лаунчер"),
+            true, () -> {
+                com.hatkid.mkxpz.ui.BsPrefs.setDirectLaunch(this, !direct);
+                rebuildDrawer();
+            });
+        mDrawer.addItem(R.drawable.ic_info, en ? "About Port" : "О порте / Telegram", () -> {
+            com.hatkid.mkxpz.ui.BsDialogs.showConfirm(
+                this,
+                "Black Souls — Android Port",
+                en
+                    ? "Developed by Gerceg (admin of Telegram channel «Геймпад в кармане»)\n\nEngine base: mkxp-z\n• 3 control modes including Author Touch\n• Live 16:10 / 4:3 screen switch\n• 65 official Steam achievements"
+                    : "Разработал Gerceg (админ телеграм-канала «Геймпад в кармане»)\n\nОснова: движок mkxp-z\n• 3 режима управления, включая Авторский тач\n• Переключение 16:10 и 4:3 на лету\n• 65 оригинальных достижений из Steam",
+                en ? "Close" : "Закрыть",
+                "Telegram",
+                () -> {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://t.me/gpvkr")));
+                    } catch (Exception ignored) {}
+                }
+            );
+        });
         mDrawer.addItem(R.drawable.ic_exit, en ? "Quit Game" : "Выход", this::requestQuit);
         mDrawer.restoreScroll();
     }

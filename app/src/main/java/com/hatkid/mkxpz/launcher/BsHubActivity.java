@@ -57,11 +57,61 @@ public class BsHubActivity extends Activity
     private View mAchProgressTrack;
 
     @Override
+    private boolean mLaunchPromptShown = false;
+
     protected void onCreate(Bundle savedInstanceState)
     {
         super.onCreate(savedInstanceState);
+        if (BsPrefs.isDirectLaunch(this) && !getIntent().getBooleanExtra("open_hub", false)) {
+            if (tryDirectLaunch()) return;
+        }
         styleWindow();
         buildUi();
+    }
+
+    private boolean tryDirectLaunch()
+    {
+        List<GameInfo> games = GameLibrary.scan(this, true);
+        mGame = null;
+        for (GameInfo g : games) {
+            if (g.title != null && g.title.toLowerCase().contains("black") && g.title.toLowerCase().contains("soul")) {
+                mGame = g;
+                break;
+            }
+        }
+        if (mGame == null && !games.isEmpty()) mGame = games.get(0);
+        if (mGame == null) return false;
+        if (mGame.source == GameInfo.Source.TRADITIONAL && !Storage.hasAccess(this)) return false;
+        launchGame();
+        finish();
+        return true;
+    }
+
+    private void maybeAskLaunchMode()
+    {
+        if (mLaunchPromptShown || BsPrefs.hasLaunchModeChoice(this)) return;
+        mLaunchPromptShown = true;
+        boolean en = BsPrefs.isEn(this);
+        // По умолчанию фиксируем выбор "С лаунчером", а если нажмут "Сразу в игру" — переключим и запустим
+        BsPrefs.setDirectLaunch(this, false);
+        BsDialogs.showConfirm(
+            this,
+            en ? "Launch Mode" : "Режим запуска",
+            en
+                ? "How do you want to start Black Souls?\n\n• With Launcher — opens this hub with settings and achievements first.\n• Direct to Game — skips the launcher; all settings are available in the top in-game menu.\n\nYou can change this anytime in the menu."
+                : "Как запускать Black Souls?\n\n• С лаунчером — сначала открывается этот хаб с настройками и достижениями.\n• Сразу в игру — запуск без лаунчера, все настройки перенесены в верхнее меню внутри игры.\n\nРежим можно сменить в любой момент.",
+            en ? "With Launcher" : "С лаунчером",
+            en ? "Direct to Game" : "Сразу в игру",
+            () -> {
+                BsPrefs.setDirectLaunch(this, true);
+                if (mGame != null) {
+                    launchGame();
+                    finish();
+                } else {
+                    refreshState();
+                }
+            }
+        );
     }
 
     @Override
@@ -71,6 +121,7 @@ public class BsHubActivity extends Activity
         if (mBuiltEn != BsPrefs.isEn(this))
             buildUi();
         refreshState();
+        maybeAskLaunchMode();
     }
 
     private void styleWindow()

@@ -354,6 +354,15 @@ module BsPort
   rescue StandardError
   end
 
+  def self.apply_aspect
+    return unless File.exist?(WIDE_FILE)
+    wide = (File.read(WIDE_FILE).strip == "1")
+    return if wide == @last_wide
+    @last_wide = wide
+    Graphics.fixed_aspect_ratio = !wide if Graphics.respond_to?(:fixed_aspect_ratio=)
+  rescue StandardError
+  end
+
   def self.tick
     update_fps
     install_hooks if !@hooked && defined?(Window_NameInput)
@@ -436,11 +445,13 @@ end
 # Author Touch Mode Engine (1st tap = select, 2nd tap = confirm; tap outside menus = skip / interact)
 module BsPort
   TOUCH_MODE_FILE = File.join(File.dirname(__FILE__), "bs_touch_mode.txt")
+  TAP_FILE        = File.join(File.dirname(__FILE__), "bs_tap.txt")
   @author_touch = false
   @touch_hooks_installed = false
   @tap_pending = false
   @tap_x = 0
   @tap_y = 0
+  @last_tap_seq = nil
   @selectable_seen_frame = -100
   @touch_mode_tick = 0
 
@@ -455,17 +466,51 @@ module BsPort
     @author_touch
   end
 
+  def self.map_screen_to_game(tx, ty, sw, sh)
+    gw = Graphics.width.to_f
+    gh = Graphics.height.to_f
+    fixed = Graphics.respond_to?(:fixed_aspect_ratio) ? Graphics.fixed_aspect_ratio : true
+    if !fixed
+      sc_h = sh.to_f
+      sc_w = [sh.to_f * 1.60, sw.to_f].min
+      ox = (sw.to_f - sc_w) / 2.0
+      oy = 0.0
+    else
+      res_r = gw / gh
+      win_r = sw.to_f / sh.to_f
+      if res_r > win_r
+        sc_w = sw.to_f
+        sc_h = sc_w / res_r
+      else
+        sc_h = sh.to_f
+        sc_w = sc_h * res_r
+      end
+      ox = (sw.to_f - sc_w) / 2.0
+      oy = (sh.to_f - sc_h) / 2.0
+    end
+    gx = ((tx - ox) * gw / sc_w).to_i
+    gy = ((ty - oy) * gh / sc_h).to_i
+    [gx, gy]
+  end
+
   def self.on_input_update
     refresh_touch_mode
     @tap_pending = false
     install_touch_hooks unless @touch_hooks_installed
     return unless @author_touch
-    return unless defined?(Input::MOUSELEFT)
-    if Input.send(:__bs_input_trigger, Input::MOUSELEFT)
-      @tap_pending = true
-      @tap_x = Input.mouse_x
-      @tap_y = Input.mouse_y
-    end
+    return unless File.exist?(TAP_FILE)
+    parts = File.read(TAP_FILE).strip.split
+    return if parts.size < 5
+    seq = parts[0]
+    return if seq == @last_tap_seq
+    @last_tap_seq = seq
+    tx = parts[1].to_f
+    ty = parts[2].to_f
+    sw = parts[3].to_f
+    sh = parts[4].to_f
+    return if sw <= 0 || sh <= 0
+    @tap_x, @tap_y = map_screen_to_game(tx, ty, sw, sh)
+    @tap_pending = true
   rescue StandardError
   end
 
