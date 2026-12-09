@@ -121,7 +121,7 @@ jobs:
           retention-days: 1
 
   # ------------------------------------------------------------------------
-  # 2. APK (ndk-build for mkxp-z/SDL + Gradle)
+  # 2. APK (ndk-build for BlackSouls-Gerceg/SDL + Gradle)
   # ------------------------------------------------------------------------
   apk:
     name: Build APK
@@ -168,7 +168,7 @@ jobs:
         working-directory: app/jni
         run: |
           bash get_deps.sh
-          cd mkxp-z && sh make_xxd.sh
+          cd BlackSouls-Gerceg && sh make_xxd.sh
 
       - name: Download native builds
         uses: actions/download-artifact@v4
@@ -249,7 +249,7 @@ jobs:
       - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
-          name: mkxp-z-android-apks
+          name: BlackSouls-Gerceg-android-apks
           path: dist/*.apk
           retention-days: 2
 
@@ -269,9 +269,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.tag.outputs.tag }}
-          name: "mkxp-z Android ${{ steps.tag.outputs.tag }}"
+          name: "BlackSouls-Gerceg Android ${{ steps.tag.outputs.tag }}"
           body: |
-            ## mkxp-z Android ${{ steps.tag.outputs.tag }}
+            ## BlackSouls-Gerceg Android ${{ steps.tag.outputs.tag }}
 
             Automated build from commit `${{ github.sha }}`.
 
@@ -281,11 +281,11 @@ jobs:
             Android 4.4 (32-bit) / 5.0 (64-bit) to Android 17. 16 KB page devices supported.
 
             Other platforms (added by the "Linux & iOS builds" job a few minutes later):
-            * `mkxp-z_*.deb`: Debian, Ubuntu, Mobian, Droidian (amd64 / arm64)
-            * `mkxp-z-*-postmarketos-*.apk`: postmarketOS / Alpine (not Android)
+            * `BlackSouls-Gerceg_*.deb`: Debian, Ubuntu, Mobian, Droidian (amd64 / arm64)
+            * `BlackSouls-Gerceg-*-postmarketos-*.apk`: postmarketOS / Alpine (not Android)
             * `*.click`: Ubuntu Touch 24.04
-            * `mkxp-z-*-linux-*.tar.gz`: any Linux
-            * `mkxp-z-*-ios.ipa`: iOS / iPadOS 14+ (sideload with AltStore, SideStore, Sideloadly or TrollStore)
+            * `BlackSouls-Gerceg-*-linux-*.tar.gz`: any Linux
+            * `BlackSouls-Gerceg-*-ios.ipa`: iOS / iPadOS 14+ (sideload with AltStore, SideStore, Sideloadly or TrollStore)
           files: dist/*.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
