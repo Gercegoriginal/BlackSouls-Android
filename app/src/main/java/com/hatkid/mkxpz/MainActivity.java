@@ -277,6 +277,8 @@ public class MainActivity extends SDLActivity
             }
             boolean bsWide = getSharedPreferences("bs_port_prefs", MODE_PRIVATE).getBoolean("widescreen_16_9", true);
             conf.put("fixedAspectRatio", !bsWide);
+            conf.put("integerScaling", false);
+            conf.put("smoothScaling", bsWide);
             File bsPatch = extractAsset("patches/blacksouls_patch.rb", "patch_blacksouls.rb");
             if (bsPatch != null)
                 preload.put(bsPatch.getAbsolutePath());
@@ -434,7 +436,7 @@ public class MainActivity extends SDLActivity
         mMenuButton.setImageResource(R.drawable.ic_menu);
         android.graphics.drawable.GradientDrawable mbBg = new android.graphics.drawable.GradientDrawable();
         mbBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-        mbBg.setColor(0xE6F5F3EF);
+        mbBg.setColor(0xE6DDD8CE);
         mbBg.setStroke(Ui.dp(this, 1), 0xFF141414);
         mMenuButton.setBackground(mbBg);
         mMenuButton.setColorFilter(0xFF141414, android.graphics.PorterDuff.Mode.SRC_IN);
@@ -443,7 +445,7 @@ public class MainActivity extends SDLActivity
         mMenuButton.setPadding(p, p, p, p);
         mMenuButton.setContentDescription(getString(R.string.menu));
         mMenuButton.setId(android.view.View.generateViewId());
-        mMenuButton.setOnClickListener(v -> mDrawer.toggle());
+        mMenuButton.setOnClickListener(v -> { if (!mDrawer.isOpen()) rebuildDrawer(); mDrawer.toggle(); });
         RelativeLayout.LayoutParams lp = new RelativeLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40));
         // Top center: the corners are used by the gamepad L/R buttons
         lp.addRule(RelativeLayout.ALIGN_PARENT_TOP);
@@ -455,6 +457,7 @@ public class MainActivity extends SDLActivity
         mLayout.addView(mDrawer, new RelativeLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         rebuildDrawer();
+        startAchievementWatcher();
     }
 
     /** View id of the ☰ button, so other overlay buttons can sit next to it. */
@@ -541,10 +544,7 @@ public class MainActivity extends SDLActivity
         return readAchievements().length();
     }
 
-    private void showAchievementsDialog()
-    {
-        JSONObject unlocked = readAchievements();
-        String[][] list = {
+    private static final String[][] BS_ACH_LIST = {
             {"first_step", "Пробуждение в тумане — Начать путь"},
             {"name_chosen", "Имя заблудшего — Ввести имя героя"},
             {"first_save", "У костра — Сохранить игру"},
@@ -611,15 +611,130 @@ public class MainActivity extends SDLActivity
             {"cartographer", "Картограф тумана — 50 локаций"},
             {"true_hunter", "Властелин Black Souls — 50 достижений"}
         };
+
+    private final java.util.Set<String> mKnownAch = new java.util.HashSet<>();
+    private final java.util.ArrayDeque<String[]> mAchQueue = new java.util.ArrayDeque<>();
+    private android.os.Handler mAchHandler;
+    private boolean mAchToastShowing = false;
+    private android.view.View mAchToastView;
+
+    private static String iconForAch(String id)
+    {
+        if (id.startsWith("souls_")) return "❖";
+        if (id.startsWith("lvl_") || id.equals("true_hunter")) return "♛";
+        if (id.startsWith("battle") || id.startsWith("first_battle") || id.startsWith("first_victory") || id.startsWith("atk_") || id.startsWith("weapons_")) return "⚔";
+        if (id.startsWith("def_") || id.startsWith("armors_") || id.equals("rich_equip")) return "⛨";
+        if (id.startsWith("save") || id.equals("first_save")) return "🜂";
+        if (id.startsWith("steps_") || id.equals("first_step") || id.equals("deep_explore") || id.equals("world_walker") || id.equals("cartographer")) return "✦";
+        if (id.startsWith("time_")) return "⌛";
+        if (id.startsWith("hp_") || id.startsWith("mp_") || id.startsWith("mat_") || id.startsWith("skills_")) return "✧";
+        if (id.startsWith("party_")) return "♟";
+        return "★";
+    }
+
+    private void startAchievementWatcher()
+    {
+        JSONObject initial = readAchievements();
+        java.util.Iterator<String> it = initial.keys();
+        while (it.hasNext()) mKnownAch.add(it.next());
+        if (mAchHandler == null) mAchHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+        mAchHandler.postDelayed(new Runnable() {
+            @Override public void run() {
+                if (isFinishing()) return;
+                JSONObject cur = readAchievements();
+                for (String[] row : BS_ACH_LIST) {
+                    if (cur.optBoolean(row[0], false) && !mKnownAch.contains(row[0])) {
+                        mKnownAch.add(row[0]);
+                        mAchQueue.add(row);
+                    }
+                }
+                if (!mAchToastShowing && !mAchQueue.isEmpty()) showNextAchToast();
+                mAchHandler.postDelayed(this, 1500);
+            }
+        }, 1500);
+    }
+
+    private void showNextAchToast()
+    {
+        String[] row = mAchQueue.poll();
+        if (row == null || mLayout == null) { mAchToastShowing = false; return; }
+        mAchToastShowing = true;
+        String[] parts = row[1].split(" — ", 2);
+        String title = parts[0];
+        String desc = parts.length > 1 ? parts[1] : "";
+
+        android.widget.LinearLayout card = new android.widget.LinearLayout(this);
+        card.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        card.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        int pad = Ui.dp(this, 10);
+        card.setPadding(pad, pad, Ui.dp(this, 14), pad);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(0xEE141414);
+        bg.setStroke(Ui.dp(this, 1), 0xFFDDD8CE);
+        bg.setCornerRadius(Ui.dp(this, 10));
+        card.setBackground(bg);
+        if (android.os.Build.VERSION.SDK_INT >= 21) card.setElevation(Ui.dp(this, 12));
+
+        android.widget.TextView badge = new android.widget.TextView(this);
+        badge.setText(iconForAch(row[0]));
+        badge.setTextSize(20);
+        badge.setTextColor(0xFF141414);
+        badge.setGravity(android.view.Gravity.CENTER);
+        android.graphics.drawable.GradientDrawable badgeBg = new android.graphics.drawable.GradientDrawable();
+        badgeBg.setColor(0xFFDDD8CE);
+        badgeBg.setCornerRadius(Ui.dp(this, 8));
+        badge.setBackground(badgeBg);
+        android.widget.LinearLayout.LayoutParams blp = new android.widget.LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40));
+        blp.rightMargin = Ui.dp(this, 10);
+        card.addView(badge, blp);
+
+        android.widget.LinearLayout col = new android.widget.LinearLayout(this);
+        col.setOrientation(android.widget.LinearLayout.VERTICAL);
+        col.addView(Ui.text(this, "ДОСТИЖЕНИЕ ПОЛУЧЕНО", 10, 0xFFA8A298));
+        col.addView(Ui.text(this, title, 14, 0xFFDDD8CE));
+        if (!desc.isEmpty()) col.addView(Ui.text(this, desc, 11, 0xFFB8B2A6));
+        card.addView(col);
+
+        RelativeLayout.LayoutParams lp = new RelativeLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.addRule(RelativeLayout.ALIGN_PARENT_TOP);
+        lp.addRule(RelativeLayout.ALIGN_PARENT_RIGHT);
+        lp.setMargins(Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12), 0);
+        mAchToastView = card;
+        mLayout.addView(card, lp);
+        card.bringToFront();
+        card.setTranslationY(-Ui.dp(this, 90));
+        card.setAlpha(0f);
+        card.animate().translationY(0f).alpha(1f).setDuration(260).start();
+
+        mAchHandler.postDelayed(() -> {
+            if (card.getParent() == null) { showNextAchToast(); return; }
+            card.animate().translationY(-Ui.dp(this, 90)).alpha(0f).setDuration(240).withEndAction(() -> {
+                mLayout.removeView(card);
+                mAchToastView = null;
+                showNextAchToast();
+            }).start();
+        }, 3500);
+    }
+
+    private void showAchievementsDialog()
+    {
+        JSONObject unlocked = readAchievements();
         StringBuilder sb = new StringBuilder();
         int got = 0;
-        for (String[] row : list) {
+        for (String[] row : BS_ACH_LIST) {
             boolean ok = unlocked.optBoolean(row[0], false);
             if (ok) got++;
-            sb.append(ok ? "● " : "○ ").append(row[1]).append("\n");
+            sb.append(ok ? iconForAch(row[0]) + " " : "○ ").append(row[1]).append("\n");
         }
-        Ui.dialog(this).setTitle("Достижения (" + got + " / " + list.length + ")")
+        Ui.dialog(this).setTitle("Достижения (" + got + " / " + BS_ACH_LIST.length + ")")
             .setMessage(sb.toString().trim())
+            .setNeutralButton("Сбросить", (d, w) -> {
+                achievementsFile().delete();
+                mKnownAch.clear();
+                rebuildDrawer();
+                android.widget.Toast.makeText(this, "Достижения сброшены", android.widget.Toast.LENGTH_SHORT).show();
+            })
             .setPositiveButton("Закрыть", null).show();
     }
 
@@ -638,8 +753,7 @@ public class MainActivity extends SDLActivity
         mLastBack = now;
         if (mOneshot != null && mOneshot.onBack())
             return;
-        if (mDrawer != null)
-            mDrawer.toggle();
+        if (mDrawer != null) { if (!mDrawer.isOpen()) rebuildDrawer(); mDrawer.toggle(); }
     }
 
     /** Game drawer "Quit": games that block exiting get an in-game quit request. */

@@ -181,12 +181,12 @@ public class TouchOverlay extends FrameLayout
         float a = editing ? Math.max(0.35f, c.opacity / 100f) : globalOpacity * c.opacity / 100f;
         boolean on = c.pressed || c.latched;
         int alpha = (int) (255 * Math.min(1f, a * (on ? 1.8f : 1f)));
-        fill.setColor(on ? 0xFFF5F3EF : 0xFF141414);
+        fill.setColor(on ? 0xFFDDD8CE : 0xFF141414);
         fill.setAlpha(on ? Math.min(255, alpha + 40) : alpha);
-        stroke.setColor(c == selected ? 0xFFF5C542 : 0xFFF5F3EF);
+        stroke.setColor(c == selected ? 0xFFF5C542 : 0xFFDDD8CE);
         stroke.setAlpha(c == selected ? 255 : Math.min(255, alpha + 45));
         stroke.setStrokeWidth(Ui.dp(ctx, c == selected ? 3 : 1.5f));
-        textP.setColor(on ? 0xFF141414 : 0xFFF5F3EF);
+        textP.setColor(on ? 0xFF141414 : 0xFFDDD8CE);
         textP.setAlpha(Math.min(255, alpha + 80));
 
         if (TouchControl.DPAD.equals(c.type)) {
@@ -199,7 +199,7 @@ public class TouchOverlay extends FrameLayout
                 float knobR = baseR * 0.42f;
                 float kx = cx + (stickActive ? stickDx : 0f);
                 float ky = cy + (stickActive ? stickDy : 0f);
-                fill.setColor(0xFFF5F3EF);
+                fill.setColor(0xFFDDD8CE);
                 fill.setAlpha(Math.min(255, Math.max(110, alpha + (stickActive ? 90 : 30))));
                 cv.drawCircle(kx, ky, knobR, fill);
                 stroke.setColor(0xFF141414);
@@ -492,7 +492,7 @@ public class TouchOverlay extends FrameLayout
         b.setAllCaps(false);
         b.setTextSize(12);
         b.setTextColor(0xFF141414);
-        b.setBackground(Ui.rounded(0xFFF5F3EF, Ui.dp(ctx, 8)));
+        b.setBackground(Ui.rounded(0xFFDDD8CE, Ui.dp(ctx, 8)));
         b.setPadding(Ui.dp(ctx, 8), 0, Ui.dp(ctx, 8), 0);
         b.setMinHeight(0);
         b.setMinimumHeight(Ui.dp(ctx, 34));
@@ -523,7 +523,7 @@ public class TouchOverlay extends FrameLayout
         }));
         CheckBox mouse = new CheckBox(ctx);
         mouse.setText("Мышь");
-        mouse.setTextColor(0xFFF5F3EF);
+        mouse.setTextColor(0xFFDDD8CE);
         mouse.setChecked(layout.mouseMode);
         mouse.setOnCheckedChangeListener((b, on) -> layout.mouseMode = on);
         row1.addView(mouse);

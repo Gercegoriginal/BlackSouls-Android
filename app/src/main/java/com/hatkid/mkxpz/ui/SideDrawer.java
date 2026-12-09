@@ -20,11 +20,11 @@ import android.widget.TextView;
  */
 public class SideDrawer extends FrameLayout
 {
-    private static final int COLOR_BG       = 0xFFF5F3EF; // нежно-белый / фарфоровый
+    private static final int COLOR_BG       = 0xFFDDD8CE; // нежно-белый / фарфоровый
     private static final int COLOR_HEADER   = 0xFF141414; // бархатно-чёрный
     private static final int COLOR_TEXT     = 0xFF141414; // глубокий чёрный
-    private static final int COLOR_SUBTITLE = 0xFFB8B4AE; // мягкий серый в шапке
-    private static final int COLOR_SECTION  = 0xFF66625C; // графитовый для заголовков секций
+    private static final int COLOR_SUBTITLE = 0xFFA8A298; // мягкий серый в шапке
+    private static final int COLOR_SECTION  = 0xFF5A554E; // графитовый для заголовков секций
     private static final int COLOR_DIVIDER  = 0x22000000; // тонкий разделитель
     private static final int COLOR_BORDER   = 0xFF141414; // контур панели
 

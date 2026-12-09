@@ -23,12 +23,13 @@ public class TouchLayout
 
     /** Keys offered by the editor's "Add button" list: label -> Android key code. */
     public static final Object[][] KEYS = {
-        {"OK (Действие)", KeyEvent.KEYCODE_C},
+        {"OK (Действие)", KeyEvent.KEYCODE_Z},
         {"X (Отмена / Меню)", KeyEvent.KEYCODE_X},
-        {"RUN (Бег)", KeyEvent.KEYCODE_Z},
-        {"SKIP (Пропуск)", KeyEvent.KEYCODE_CTRL_LEFT},
+        {"RUN (Бег / Shift)", KeyEvent.KEYCODE_SHIFT_LEFT},
+        {"SKIP (Пропуск / Ctrl)", KeyEvent.KEYCODE_CTRL_LEFT},
         {"L (Страница ←)", KeyEvent.KEYCODE_Q},
         {"R (Страница →)", KeyEvent.KEYCODE_W},
+        {"Enter", KeyEvent.KEYCODE_ENTER},
         {"F12 (Сброс)", KeyEvent.KEYCODE_F12},
     };
 
@@ -101,9 +102,9 @@ public class TouchLayout
     {
         TouchLayout l = new TouchLayout();
         l.controls.add(new TouchControl(TouchControl.DPAD, 0, "", 0.13f, 0.72f, 130));
-        l.controls.add(new TouchControl(TouchControl.BUTTON, KeyEvent.KEYCODE_C, "OK", 0.90f, 0.74f, 62));
+        l.controls.add(new TouchControl(TouchControl.BUTTON, KeyEvent.KEYCODE_Z, "OK", 0.90f, 0.74f, 62));
         l.controls.add(new TouchControl(TouchControl.BUTTON, KeyEvent.KEYCODE_X, "X", 0.79f, 0.84f, 54));
-        TouchControl run = new TouchControl(TouchControl.BUTTON, KeyEvent.KEYCODE_Z, "RUN", 0.80f, 0.60f, 48);
+        TouchControl run = new TouchControl(TouchControl.BUTTON, KeyEvent.KEYCODE_SHIFT_LEFT, "RUN", 0.80f, 0.60f, 48);
         run.toggle = true;
         l.controls.add(run);
         l.controls.add(new TouchControl(TouchControl.BUTTON, KeyEvent.KEYCODE_CTRL_LEFT, "SKIP", 0.92f, 0.53f, 48));
