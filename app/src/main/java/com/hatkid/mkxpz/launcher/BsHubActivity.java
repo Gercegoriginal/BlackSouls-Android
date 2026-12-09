@@ -56,9 +56,9 @@ public class BsHubActivity extends Activity
     private View mAchProgressFill;
     private View mAchProgressTrack;
 
-    @Override
     private boolean mLaunchPromptShown = false;
 
+    @Override
     protected void onCreate(Bundle savedInstanceState)
     {
         super.onCreate(savedInstanceState);
