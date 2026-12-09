@@ -121,7 +121,7 @@ jobs:
           retention-days: 1
 
   # ------------------------------------------------------------------------
-  # 2. APK (ndk-build for BlackSouls-Gerceg/SDL + Gradle)
+  # 2. APK (ndk-build for BlackSouls/SDL + Gradle)
   # ------------------------------------------------------------------------
   apk:
     name: Build APK
@@ -249,7 +249,7 @@ jobs:
       - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
-          name: BlackSouls-Gerceg-android-apks
+          name: BlackSouls-android-apks
           path: dist/*.apk
           retention-days: 2
 
@@ -269,9 +269,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.tag.outputs.tag }}
-          name: "BlackSouls-Gerceg Android ${{ steps.tag.outputs.tag }}"
+          name: "BlackSouls Android ${{ steps.tag.outputs.tag }}"
           body: |
-            ## BlackSouls-Gerceg Android ${{ steps.tag.outputs.tag }}
+            ## BlackSouls Android ${{ steps.tag.outputs.tag }}
 
             Automated build from commit `${{ github.sha }}`.
 

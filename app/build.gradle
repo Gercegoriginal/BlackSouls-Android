@@ -96,7 +96,7 @@ android {
 }
 
 base {
-    archivesName = "BlackSouls-Gerceg-${android.defaultConfig.versionName}"
+    archivesName = "BlackSouls-${android.defaultConfig.versionName}"
 }
 
 dependencies {
