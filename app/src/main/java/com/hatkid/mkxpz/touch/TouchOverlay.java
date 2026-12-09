@@ -207,20 +207,15 @@ public class TouchOverlay extends FrameLayout
                 cv.drawCircle(kx, ky, knobR, stroke);
                 return;
             }
-            float w = r * 0.36f;
-            // cross
-            rect.set(cx - w, cy - r, cx + w, cy + r);
-            cv.drawRoundRect(rect, w * 0.4f, w * 0.4f, fill);
-            cv.drawRoundRect(rect, w * 0.4f, w * 0.4f, stroke);
-            rect.set(cx - r, cy - w, cx + r, cy + w);
-            cv.drawRoundRect(rect, w * 0.4f, w * 0.4f, fill);
-            cv.drawRoundRect(rect, w * 0.4f, w * 0.4f, stroke);
-            textP.setTextSize(w * 0.9f);
-            float o = r * 0.72f;
-            cv.drawText("▲", cx, cy - o + w * 0.3f, textP);
-            cv.drawText("▼", cx, cy + o + w * 0.3f, textP);
-            cv.drawText("◀", cx - o, cy + w * 0.3f, textP);
-            cv.drawText("▶", cx + o, cy + w * 0.3f, textP);
+            float w = r * 0.34f;
+            float gap = r * 0.28f;
+            float corner = w * 0.38f;
+            textP.setTextSize(w * 0.85f);
+            float mid = (gap + r) * 0.5f;
+            drawDpadArm(cv, cx - w, cy - r, cx + w, cy - gap, corner, "▲", cx, cy - mid + w * 0.28f, isDpadKeyHeld(KeyEvent.KEYCODE_DPAD_UP), alpha, c == selected);
+            drawDpadArm(cv, cx - w, cy + gap, cx + w, cy + r, corner, "▼", cx, cy + mid + w * 0.32f, isDpadKeyHeld(KeyEvent.KEYCODE_DPAD_DOWN), alpha, c == selected);
+            drawDpadArm(cv, cx - r, cy - w, cx - gap, cy + w, corner, "◀", cx - mid, cy + w * 0.30f, isDpadKeyHeld(KeyEvent.KEYCODE_DPAD_LEFT), alpha, c == selected);
+            drawDpadArm(cv, cx + gap, cy - w, cx + r, cy + w, corner, "▶", cx + mid, cy + w * 0.30f, isDpadKeyHeld(KeyEvent.KEYCODE_DPAD_RIGHT), alpha, c == selected);
             return;
         }
         if (TouchControl.MOUSE.equals(c.type) && layout.mouseMode)
@@ -240,6 +235,32 @@ public class TouchOverlay extends FrameLayout
             textP.setTextSize(r * 0.28f);
             cv.drawText(c.latched ? "●" : "○", cx, cy + r * 0.75f, textP);
         }
+    }
+
+    private boolean isDpadKeyHeld(int keyCode)
+    {
+        for (int i = 0; i < dpadKeys.size(); i++) {
+            int[] ks = dpadKeys.valueAt(i);
+            if (ks != null) {
+                for (int k : ks) if (k == keyCode) return true;
+            }
+        }
+        return false;
+    }
+
+    private void drawDpadArm(Canvas cv, float l, float t, float rr, float b, float corner,
+                             String arrow, float ax, float ay, boolean pressed, int alpha, boolean isSel)
+    {
+        rect.set(l, t, rr, b);
+        fill.setColor(pressed ? 0xFFDDD8CE : 0xFF141414);
+        fill.setAlpha(pressed ? Math.min(255, alpha + 90) : alpha);
+        stroke.setColor(isSel ? 0xFFF5C542 : 0xFFDDD8CE);
+        stroke.setAlpha(isSel ? 255 : Math.min(255, alpha + 45));
+        cv.drawRoundRect(rect, corner, corner, fill);
+        cv.drawRoundRect(rect, corner, corner, stroke);
+        textP.setColor(pressed ? 0xFF141414 : 0xFFDDD8CE);
+        textP.setAlpha(Math.min(255, alpha + 80));
+        cv.drawText(arrow, ax, ay, textP);
     }
 
     // ---------------------------------------------------------------- input
@@ -338,11 +359,8 @@ public class TouchOverlay extends FrameLayout
                 keyDown(now[i]);
         }
         dpadKeys.put(pointerId, now);
-        boolean p = now.length > 0;
-        if (p != c.pressed) {
-            c.pressed = p;
-            invalidate();
-        }
+        c.pressed = now.length > 0;
+        invalidate();
     }
 
     private void releaseAll()

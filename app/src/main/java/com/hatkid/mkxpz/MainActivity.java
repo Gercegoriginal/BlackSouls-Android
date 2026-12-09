@@ -275,11 +275,9 @@ public class MainActivity extends SDLActivity
                 if (script != null)
                     preload.put(script.getAbsolutePath());
             }
-            int aspectMode = getSharedPreferences("bs_port_prefs", MODE_PRIVATE).getInt("aspect_mode", 0);
-            boolean stretch = (aspectMode != 1);
-            writeWideFlag(stretch);
-            conf.put("fixedAspectRatio", !stretch);
-            conf.put("smoothScaling", stretch);
+            writeWideFlag(true);
+            conf.put("fixedAspectRatio", false);
+            conf.put("smoothScaling", true);
             File bsPatch = extractAsset("patches/blacksouls_patch.rb", "patch_blacksouls.rb");
             if (bsPatch != null)
                 preload.put(bsPatch.getAbsolutePath());
@@ -488,14 +486,17 @@ public class MainActivity extends SDLActivity
             int mode = getSharedPreferences("bs_port_prefs", MODE_PRIVATE).getInt("aspect_mode", 0);
             int targetW = sw;
             if (mode == 0) {
-                // Умеренный растяг 16:10 — аккуратные небольшие полосы по бокам
-                targetW = Math.min(sw, Math.round(sh * 1.60f));
+                targetW = Math.min(sw, Math.round(sh * 1.60f)); // 16:10 умеренный
+            } else if (mode == 1) {
+                targetW = Math.min(sw, Math.round(sh * (544f / 416f))); // 4:3 оригинал
             }
             RelativeLayout.LayoutParams slp = new RelativeLayout.LayoutParams(
                 targetW, ViewGroup.LayoutParams.MATCH_PARENT);
             slp.addRule(RelativeLayout.CENTER_IN_PARENT);
             mSurface.setLayoutParams(slp);
-            writeWideFlag(mode != 1);
+            mSurface.requestLayout();
+            mLayout.requestLayout();
+            writeWideFlag(true);
         });
     }
 
@@ -833,7 +834,7 @@ public class MainActivity extends SDLActivity
             nativeRequestQuit();
             return;
         }
-        com.hatkid.mkxpz.ui.BsDialogs.showConfirm(this, "Выйти из игры?", "Несохранённый прогресс будет потерян.", "Отмена", "Выйти", this::finish);
+        boolean en = isEn(); com.hatkid.mkxpz.ui.BsDialogs.showConfirm(this, en ? "Quit Game?" : "Выйти из игры?", en ? "Unsaved progress will be lost." : "Несохранённый прогресс будет потерян.", en ? "Cancel" : "Отмена", en ? "Quit" : "Выйти", this::finish);
     }
 
     public static native void nativeRequestQuit();

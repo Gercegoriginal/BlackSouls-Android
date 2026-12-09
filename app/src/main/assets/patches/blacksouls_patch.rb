@@ -381,26 +381,56 @@ class << Graphics
   end
 end
 
-# Фикс квадратиков (□) вместо японских счетных символов (個, ×, полноширинных знаков)
+# Фикс квадратиков (□) вместо японских скобок и символов (【】, 《》, 個, × и т.д.)
+module BsPort
+  def self.clean_text(s)
+    return s unless s.is_a?(String)
+    return s if s.ascii_only?
+    if s.match?(/[【】《》〈〉〔〕≪≫「」『』個×✕✖・　～〜：！？（）［］＋－…—―♪♥♡★☆◆◇■□●○▲▼]/)
+      s.gsub("【", "[")
+       .gsub("】", "]")
+       .gsub(/[《≪]/, "«")
+       .gsub(/[》≫]/, "»")
+       .gsub("〈", "<")
+       .gsub("〉", ">")
+       .gsub("〔", "[")
+       .gsub("〕", "]")
+       .gsub(/[「『]/, """)
+       .gsub(/[」』]/, """)
+       .gsub("個", " шт.")
+       .gsub(/[×✕✖]/, "x")
+       .gsub("　", " ")
+       .gsub("・", "·")
+       .gsub(/[～〜]/, "~")
+       .gsub("：", ":")
+       .gsub("！", "!")
+       .gsub("？", "?")
+       .gsub("（", "(")
+       .gsub("）", ")")
+       .gsub("［", "[")
+       .gsub("］", "]")
+       .gsub("＋", "+")
+       .gsub(/[－—―]/, "-")
+       .gsub("…", "...")
+       .gsub(/[♪♥♡★☆]/, "*")
+       .gsub(/[◆◇■□●○▲▼]/, "-")
+    else
+      s
+    end
+  end
+end
+
 class Bitmap
   alias_method :__bs_draw_text, :draw_text unless method_defined?(:__bs_draw_text)
+  alias_method :__bs_text_size, :text_size unless method_defined?(:__bs_text_size)
+
   def draw_text(*args)
     idx = args[0].is_a?(Rect) ? 1 : 4
-    if args[idx].is_a?(String)
-      s = args[idx]
-      if s.match?(/[個×✕✖・　「」『』～：！？]/)
-        args[idx] = s.gsub("個", " шт.")
-                     .gsub(/[×✕✖]/, "x")
-                     .gsub("　", " ")
-                     .gsub("・", "·")
-                     .gsub(/[「『]/, """)
-                     .gsub(/[」』]/, """)
-                     .gsub("～", "~")
-                     .gsub("：", ":")
-                     .gsub("！", "!")
-                     .gsub("？", "?")
-      end
-    end
+    args[idx] = BsPort.clean_text(args[idx]) if args[idx].is_a?(String)
     __bs_draw_text(*args)
+  end
+
+  def text_size(str)
+    __bs_text_size(BsPort.clean_text(str))
   end
 end
