@@ -489,7 +489,7 @@ public class MainActivity extends SDLActivity
             int sw = mLayout.getWidth();
             int sh = mLayout.getHeight();
             if (sw <= 0 || sh <= 0) return;
-            boolean hz120 = com.hatkid.mkxpz.ui.BsPrefs.is120Hz(this);
+            boolean moderate = com.hatkid.mkxpz.ui.BsPrefs.isModerateAspect(this);
             int targetW = moderate
                 ? Math.min(sw, Math.round(sh * 1.60f))        // Умеренный 16:10
                 : Math.min(sw, Math.round(sh * (544f / 416f))); // Оригинал 4:3
@@ -521,7 +521,7 @@ public class MainActivity extends SDLActivity
     public void rebuildDrawer()
     {
         boolean en = isEn();
-        boolean moderate = com.hatkid.mkxpz.ui.BsPrefs.isModerateAspect(this);
+        boolean hz120 = com.hatkid.mkxpz.ui.BsPrefs.is120Hz(this);
         boolean ruBtns = com.hatkid.mkxpz.ui.BsPrefs.isRuButtons(this);
 
         mDrawer.clearItems();
@@ -735,7 +735,7 @@ public class MainActivity extends SDLActivity
             @Override public void run() {
                 if (isFinishing()) return;
                 JSONObject cur = readAchievements();
-                for (String[] row : com.hatkid.mkxpz.ui.BsDialogs.getAchList(this)) {
+                for (String[] row : com.hatkid.mkxpz.ui.BsDialogs.getAchList(MainActivity.this)) {
                     if (cur.optBoolean(row[0], false) && !mKnownAch.contains(row[0])) {
                         mKnownAch.add(row[0]);
                         mAchQueue.add(row);
