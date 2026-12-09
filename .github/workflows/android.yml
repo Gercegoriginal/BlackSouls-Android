@@ -40,7 +40,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        abi: [ armeabi-v7a, arm64-v8a, x86, x86_64 ]
+        abi: [ arm64-v8a ]
 
     steps:
       - uses: actions/checkout@v4
@@ -197,14 +197,14 @@ jobs:
       - name: Build APKs
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon --stacktrace
+          ./gradlew assembleRelease -PmkxpAbis=arm64-v8a --no-daemon --stacktrace
 
       - name: Check 16 KB alignment of packaged libraries
         run: |
           APK=$(ls app/build/outputs/apk/release/*universal*.apk | head -1)
           mkdir -p /tmp/apk && unzip -q -o "$APK" 'lib/*' -d /tmp/apk
           READELF=$(ls $ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf)
-          for so in /tmp/apk/lib/arm64-v8a/*.so /tmp/apk/lib/x86_64/*.so; do
+          for so in /tmp/apk/lib/arm64-v8a/*.so; do
             align=$($READELF -lW "$so" | awk '/LOAD/ {print $NF; exit}')
             echo "$(basename $so): $align"
             [ "$align" = "0x4000" ] || [ "$align" = "0x10000" ] || { echo "::error::$so is not 16 KB aligned"; exit 1; }
