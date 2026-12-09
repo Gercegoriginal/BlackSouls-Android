@@ -461,7 +461,6 @@ public class MainActivity extends SDLActivity
         mLayout.addView(mDrawer, new RelativeLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         if (mLayout != null) mLayout.setBackgroundColor(0xFF000000);
-        applySurfaceAspect();
         rebuildDrawer();
         startAchievementWatcher();
     }
@@ -475,26 +474,6 @@ public class MainActivity extends SDLActivity
     private boolean isEn()
     {
         return com.hatkid.mkxpz.ui.BsPrefs.isEn(this);
-    }
-
-    private void applySurfaceAspect()
-    {
-        if (mLayout == null || mSurface == null) return;
-        final boolean moderate = com.hatkid.mkxpz.ui.BsPrefs.isModerateAspect(this);
-        Runnable updateBounds = () -> {
-            int sw = mLayout.getWidth();
-            int sh = mLayout.getHeight();
-            if (sw <= 0 || sh <= 0) return;
-            int padX = moderate ? Math.max(0, (sw - Math.round(sh * 1.60f)) / 2) : 0;
-            RelativeLayout.LayoutParams slp = new RelativeLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-            slp.setMargins(padX, 0, padX, 0);
-            mSurface.setLayoutParams(slp);
-        };
-        mLayout.post(updateBounds);
-        mLayout.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or2, ob) -> {
-            if ((r - l) != (or2 - ol) || (b - t) != (ob - ot)) updateBounds.run();
-        });
     }
 
     private void updateFpsLabel()

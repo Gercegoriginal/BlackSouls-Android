@@ -880,6 +880,13 @@ struct GraphicsPrivate {
     /* Enforces fixed aspect ratio, if desired */
     void recalculateScreenSize(bool fixedAspectRatio) {
         scSize = winSize;
+        if (!fixedAspectRatio) {
+            int maxW = (int)(scSize.y * 1.60f);
+            if (scSize.x > maxW) {
+                scOffset.x = (scSize.x - maxW) / 2;
+                scSize.x = maxW;
+            }
+        }
         
         if (!fixedAspectRatio && integerLastMileScaling) {
             scOffset = Vec2i(0, 0);
@@ -902,6 +909,10 @@ struct GraphicsPrivate {
         else if (resRatio < winRatio)
             scSize.x = scSize.y * resRatio;
         
+        if (!fixedAspectRatio) {
+            float maxW = scSize.y * 1.60f;
+            if (scSize.x > maxW) scSize.x = maxW;
+        }
         scOffset.x = (winSize.x - scSize.x) / 2.f;
         scOffset.y = (winSize.y - scSize.y) / 2.f;
     }
