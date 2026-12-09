@@ -398,11 +398,13 @@ public class MainActivity extends SDLActivity
             if (Build.VERSION.SDK_INT >= 30 && mSurface != null) {
                 android.view.Surface s = mSurface.getHolder().getSurface();
                 if (s != null && s.isValid())
-                    float hz = com.hatkid.mkxpz.ui.BsPrefs.is120Hz(this) ? 120f : 60f;
-                    s.setFrameRate(hz, android.view.Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE);
-                    android.view.WindowManager.LayoutParams wlp = getWindow().getAttributes();
-                    wlp.preferredRefreshRate = hz;
-                    getWindow().setAttributes(wlp);
+                    {
+                        float hz = com.hatkid.mkxpz.ui.BsPrefs.is120Hz(this) ? 120f : 60f;
+                        s.setFrameRate(hz, android.view.Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE);
+                        android.view.WindowManager.LayoutParams wlp = getWindow().getAttributes();
+                        wlp.preferredRefreshRate = hz;
+                        getWindow().setAttributes(wlp);
+                    }
             }
         } catch (Throwable t) {
             Log.w(TAG, "Cannot set 60 Hz: " + t);
