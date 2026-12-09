@@ -276,8 +276,8 @@ public class MainActivity extends SDLActivity
                     preload.put(script.getAbsolutePath());
             }
             boolean bsWide = getSharedPreferences("bs_port_prefs", MODE_PRIVATE).getBoolean("widescreen_16_9", true);
+            writeWideFlag(bsWide);
             conf.put("fixedAspectRatio", !bsWide);
-            conf.put("integerScaling", false);
             conf.put("smoothScaling", bsWide);
             File bsPatch = extractAsset("patches/blacksouls_patch.rb", "patch_blacksouls.rb");
             if (bsPatch != null)
@@ -496,8 +496,9 @@ public class MainActivity extends SDLActivity
             });
         boolean wide = getSharedPreferences("bs_port_prefs", MODE_PRIVATE).getBoolean("widescreen_16_9", true);
         mDrawer.addItem(R.drawable.ic_info, wide ? "Экран: 16:9 (Весь экран)" : "Экран: 4:3 (Оригинал)", () -> {
-            getSharedPreferences("bs_port_prefs", MODE_PRIVATE).edit().putBoolean("widescreen_16_9", !wide).apply();
-            android.widget.Toast.makeText(this, "Применится после перезапуска игры", android.widget.Toast.LENGTH_SHORT).show();
+            boolean next = !wide;
+            getSharedPreferences("bs_port_prefs", MODE_PRIVATE).edit().putBoolean("widescreen_16_9", next).apply();
+            writeWideFlag(next);
             rebuildDrawer();
         });
         int achCount = countUnlockedAchievements();
@@ -512,6 +513,13 @@ public class MainActivity extends SDLActivity
         });
         mDrawer.addItem(R.drawable.ic_file, "Экспорт лога", this::exportLog);
         mDrawer.addItem(R.drawable.ic_exit, "Выход", this::requestQuit);
+    }
+
+    private void writeWideFlag(boolean wide)
+    {
+        try (FileOutputStream fos = new FileOutputStream(new File(AppPaths.runtime(this), "bs_wide.txt"))) {
+            fos.write(wide ? "1".getBytes("UTF-8") : "0".getBytes("UTF-8"));
+        } catch (Exception ignored) {}
     }
 
     private File achievementsFile()

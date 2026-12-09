@@ -2,6 +2,8 @@
 
 module BsPort
   ACH_FILE = File.join(File.dirname(__FILE__), "bs_achievements.json")
+  WIDE_FILE = File.join(File.dirname(__FILE__), "bs_wide.txt")
+  @last_wide = nil
   @hooked = false
   @tick = 0
   @unlocked = {}
@@ -35,11 +37,39 @@ module BsPort
     @hooked = true
     load_state
 
-    # Английский ввод имени (без хираганы и катаканы)
+    # Собственная таблица ввода: 1-я стр. чистая латиница, 2-я стр. кириллица
     if defined?(Window_NameInput)
       Window_NameInput.class_eval do
+        BS_EN1 = [
+          "A","B","C","D","E","a","b","c","d","e",
+          "F","G","H","I","J","f","g","h","i","j",
+          "K","L","M","N","O","k","l","m","n","o",
+          "P","Q","R","S","T","p","q","r","s","t",
+          "U","V","W","X","Y","u","v","w","x","y",
+          "Z","[","]","^","_","z","{","}","|","~",
+          "0","1","2","3","4","!","#","$","%","&",
+          "5","6","7","8","9","(",")","*","+","-",
+          "/","=","@","<",">",":"," "," ","Page","OK"
+        ]
+        BS_EN2 = [
+          "А","Б","В","Г","Д","а","б","в","г","д",
+          "Е","Ё","Ж","З","И","е","ё","ж","з","и",
+          "Й","К","Л","М","Н","й","к","л","м","н",
+          "О","П","Р","С","Т","о","п","р","с","т",
+          "У","Ф","Х","Ц","Ч","у","ф","х","ц","ч",
+          "Ш","Щ","Ъ","Ы","Ь","ш","щ","ъ","ы","ь",
+          "Э","Ю","Я",".",",","э","ю","я","!","?",
+          "0","1","2","3","4","5","6","7","8","9",
+          "-","_","(",")","'",":"," "," ","Page","OK"
+        ]
         def table
-          return [LATIN1, LATIN2]
+          return [BS_EN1, BS_EN2]
+        end
+        def is_page_change?
+          @index == 88
+        end
+        def is_ok?
+          @index == 89
         end
       end
     end
@@ -172,9 +202,18 @@ module BsPort
   rescue StandardError
   end
 
+  def self.apply_aspect
+    wide = File.exist?(WIDE_FILE) ? (File.read(WIDE_FILE).strip != "0") : true
+    return if @last_wide == wide
+    @last_wide = wide
+    Graphics.fixed_aspect_ratio = !wide if Graphics.respond_to?(:fixed_aspect_ratio=)
+  rescue StandardError
+  end
+
   def self.tick
     install_hooks if !@hooked && defined?(Window_NameInput)
     @tick += 1
+    apply_aspect if (@tick % 30) == 1
     check_progress if (@tick % 60) == 1
   rescue StandardError
   end
