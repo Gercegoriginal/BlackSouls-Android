@@ -904,14 +904,16 @@ struct GraphicsPrivate {
         float resRatio = (float)scRes.x / scRes.y;
         float winRatio = (float)winSize.x / winSize.y;
         
-        if (resRatio > winRatio)
-            scSize.y = scSize.x / resRatio;
-        else if (resRatio < winRatio)
-            scSize.x = scSize.y * resRatio;
-        
         if (!fixedAspectRatio) {
-            float maxW = scSize.y * 1.60f;
-            if (scSize.x > maxW) scSize.x = maxW;
+            float targetW = (float)winSize.y * 1.60f;
+            if (targetW > (float)winSize.x) targetW = (float)winSize.x;
+            scSize.x = targetW;
+            scSize.y = (float)winSize.y;
+        } else {
+            if (resRatio > winRatio)
+                scSize.y = scSize.x / resRatio;
+            else if (resRatio < winRatio)
+                scSize.x = scSize.y * resRatio;
         }
         scOffset.x = (winSize.x - scSize.x) / 2.f;
         scOffset.y = (winSize.y - scSize.y) / 2.f;
