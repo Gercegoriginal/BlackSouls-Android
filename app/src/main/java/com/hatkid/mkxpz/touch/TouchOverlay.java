@@ -67,6 +67,9 @@ public class TouchOverlay extends FrameLayout
     // pointer id -> what it is holding
     private final SparseArray<TouchControl> held = new SparseArray<>();
     private final SparseArray<int[]> dpadKeys = new SparseArray<>();
+    private boolean stickMode = true;
+    private float stickDx = 0f, stickDy = 0f;
+    private boolean stickActive = false;
     private int mousePointer = -1;
     private boolean mouseRight;
     private float dragDx, dragDy;
@@ -81,6 +84,7 @@ public class TouchOverlay extends FrameLayout
         this.oneshot = oneshot;
         setWillNotDraw(false);
         layout = TouchLayout.load(c, gameId, oneshot);
+        stickMode = c.getSharedPreferences("bs_port_prefs", Context.MODE_PRIVATE).getBoolean("stick_mode", true);
         stroke.setStyle(Paint.Style.STROKE);
         textP.setTextAlign(Paint.Align.CENTER);
         textP.setFakeBoldText(true);
@@ -97,6 +101,16 @@ public class TouchOverlay extends FrameLayout
     }
 
     public TouchLayout getLayout() { return layout; }
+
+    public boolean isStickMode() { return stickMode; }
+
+    public void setStickMode(boolean on)
+    {
+        stickMode = on;
+        stickDx = 0f; stickDy = 0f; stickActive = false;
+        ctx.getSharedPreferences("bs_port_prefs", Context.MODE_PRIVATE).edit().putBoolean("stick_mode", on).apply();
+        invalidate();
+    }
 
     public boolean isMouseMode() { return layout.mouseMode; }
 
@@ -167,15 +181,32 @@ public class TouchOverlay extends FrameLayout
         float a = editing ? Math.max(0.35f, c.opacity / 100f) : globalOpacity * c.opacity / 100f;
         boolean on = c.pressed || c.latched;
         int alpha = (int) (255 * Math.min(1f, a * (on ? 1.8f : 1f)));
-        fill.setColor(on ? Color.WHITE : 0xFF202020);
-        fill.setAlpha(on ? alpha / 2 : alpha);
-        stroke.setColor(c == selected ? 0xFFF5C542 : Color.WHITE);
-        stroke.setAlpha(c == selected ? 255 : alpha);
+        fill.setColor(on ? 0xFFF5F3EF : 0xFF141414);
+        fill.setAlpha(on ? Math.min(255, alpha + 40) : alpha);
+        stroke.setColor(c == selected ? 0xFFF5C542 : 0xFFF5F3EF);
+        stroke.setAlpha(c == selected ? 255 : Math.min(255, alpha + 45));
         stroke.setStrokeWidth(Ui.dp(ctx, c == selected ? 3 : 1.5f));
-        textP.setColor(Color.WHITE);
-        textP.setAlpha(Math.min(255, alpha + 60));
+        textP.setColor(on ? 0xFF141414 : 0xFFF5F3EF);
+        textP.setAlpha(Math.min(255, alpha + 80));
 
         if (TouchControl.DPAD.equals(c.type)) {
+            if (stickMode) {
+                float baseR = r * 0.88f;
+                fill.setColor(0xFF141414);
+                fill.setAlpha(Math.max(45, (int) (alpha * 0.85f)));
+                cv.drawCircle(cx, cy, baseR, fill);
+                cv.drawCircle(cx, cy, baseR, stroke);
+                float knobR = baseR * 0.42f;
+                float kx = cx + (stickActive ? stickDx : 0f);
+                float ky = cy + (stickActive ? stickDy : 0f);
+                fill.setColor(0xFFF5F3EF);
+                fill.setAlpha(Math.min(255, Math.max(110, alpha + (stickActive ? 90 : 30))));
+                cv.drawCircle(kx, ky, knobR, fill);
+                stroke.setColor(0xFF141414);
+                stroke.setAlpha(Math.min(255, alpha + 80));
+                cv.drawCircle(kx, ky, knobR, stroke);
+                return;
+            }
             float w = r * 0.36f;
             // cross
             rect.set(cx - w, cy - r, cx + w, cy + r);
@@ -246,6 +277,9 @@ public class TouchOverlay extends FrameLayout
                     keyUp(k);
             dpadKeys.remove(pointerId);
             c.pressed = false;
+            stickDx = 0f;
+            stickDy = 0f;
+            stickActive = false;
         } else {
             c.pressed = false;
             if (!c.toggle && !TouchControl.MOUSE.equals(c.type))
@@ -257,6 +291,19 @@ public class TouchOverlay extends FrameLayout
     private void updateDpad(TouchControl c, int pointerId, float x, float y)
     {
         float dx = x - px(c), dy = y - py(c);
+        if (stickMode) {
+            float maxR = radius(c) * 0.52f;
+            float dist = (float) Math.hypot(dx, dy);
+            if (dist > maxR && dist > 0f) {
+                stickDx = dx * (maxR / dist);
+                stickDy = dy * (maxR / dist);
+            } else {
+                stickDx = dx;
+                stickDy = dy;
+            }
+            stickActive = true;
+            invalidate();
+        }
         float dead = radius(c) * 0.2f;
         java.util.ArrayList<Integer> want = new java.util.ArrayList<>();
         if (Math.hypot(dx, dy) > dead) {

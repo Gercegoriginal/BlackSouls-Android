@@ -427,8 +427,13 @@ public class MainActivity extends SDLActivity
         // Small translucent hamburger button (top-left)
         mMenuButton = new ImageButton(this);
         mMenuButton.setImageResource(R.drawable.ic_menu);
-        mMenuButton.setBackground(Ui.rounded(0x66000000, Ui.dp(this, 20)));
-        mMenuButton.setAlpha(0.55f);
+        android.graphics.drawable.GradientDrawable mbBg = new android.graphics.drawable.GradientDrawable();
+        mbBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        mbBg.setColor(0xE6F5F3EF);
+        mbBg.setStroke(Ui.dp(this, 1), 0xFF141414);
+        mMenuButton.setBackground(mbBg);
+        mMenuButton.setColorFilter(0xFF141414, android.graphics.PorterDuff.Mode.SRC_IN);
+        mMenuButton.setAlpha(0.82f);
         int p = Ui.dp(this, 8);
         mMenuButton.setPadding(p, p, p, p);
         mMenuButton.setContentDescription(getString(R.string.menu));
@@ -456,9 +461,14 @@ public class MainActivity extends SDLActivity
     public void rebuildDrawer()
     {
         mDrawer.clearItems();
-        mDrawer.addHeader(mGameTitle, getString(R.string.ingame_subtitle));
-        mDrawer.addItem(R.drawable.ic_play, getString(R.string.resume), () -> {});
-        mDrawer.addItem(R.drawable.ic_gamepad, getString(mGamepadWanted ? R.string.hide_gamepad : R.string.show_gamepad),
+        mDrawer.addHeader("Black Souls", "Порт разработал: Gerceg");
+        mDrawer.addItem(R.drawable.ic_play, "Продолжить игру", () -> {});
+        if (mTouch != null)
+            mDrawer.addItem(R.drawable.ic_gamepad, mTouch.isStickMode() ? "Управление: Стик" : "Управление: Крестовина", () -> {
+                mTouch.setStickMode(!mTouch.isStickMode());
+                rebuildDrawer();
+            });
+        mDrawer.addItem(R.drawable.ic_gamepad, mGamepadWanted ? "Скрыть кнопки" : "Показать кнопки",
             () -> {
                 mGamepadWanted = !mGamepadWanted;
                 Prefs.setShowGamepad(this, mGamepadWanted);
@@ -466,44 +476,26 @@ public class MainActivity extends SDLActivity
                     mTouch.setVisibility(mGamepadWanted ? android.view.View.VISIBLE : android.view.View.GONE);
                 rebuildDrawer();
             });
-        mDrawer.addItem(R.drawable.ic_gamepad, getString(R.string.edit_touch), () -> {
+        mDrawer.addItem(R.drawable.ic_gamepad, "Редактор кнопок", () -> {
             if (mTouch == null) return;
             if (mMenuButton != null) mMenuButton.setVisibility(android.view.View.GONE);
             mTouch.startEditor();
         });
         if (mTouch != null)
-            mDrawer.addItem(R.drawable.ic_info, getString(mTouch.isMouseMode() ? R.string.mouse_on : R.string.mouse_off), () -> {
+            mDrawer.addItem(R.drawable.ic_info, mTouch.isMouseMode() ? "Режим мыши: Вкл" : "Режим мыши: Выкл", () -> {
                 mTouch.setMouseMode(!mTouch.isMouseMode());
                 rebuildDrawer();
             });
-        if (mOneshot != null) {
-            mDrawer.addSection("OneShot");
-            mDrawer.addItem(R.drawable.ic_book, "_______  (" + getString(R.string.journal) + ")", mOneshot::toggleJournal);
-            mDrawer.addItem(R.drawable.ic_desktop, getString(R.string.desktop), mOneshot::showDesktop);
-        }
-        mDrawer.addSection(getString(R.string.tools));
-        mDrawer.addItem(R.drawable.ic_info, getString(sShowFps ? R.string.hide_fps : R.string.show_fps), () -> {
+        mDrawer.addSection("Инструменты");
+        mDrawer.addItem(R.drawable.ic_info, sShowFps ? "Скрыть FPS" : "Показать FPS", () -> {
             sShowFps = !sShowFps;
             Prefs.get(this).edit().putBoolean("show_fps", sShowFps).apply();
             if (mFpsView != null)
                 mFpsView.setVisibility(sShowFps ? android.view.View.VISIBLE : android.view.View.GONE);
             rebuildDrawer();
         });
-        mDrawer.addItem(R.drawable.ic_file, getString(R.string.export_log), this::exportLog);
-        mDrawer.addItem(R.drawable.ic_info, getString(R.string.game_analysis), () -> {
-            JSONObject a = mAnalysis != null ? mAnalysis : GameAnalyzer.loadOrAnalyze(this, new File(GAME_PATH), mGameId, false);
-            com.hatkid.mkxpz.ui.Ui.dialog(this).setTitle(R.string.game_analysis)
-                .setMessage(GameAnalyzer.summary(a) + "\n\n" + GameAnalyzer.fileFor(this, mGameId).getAbsolutePath())
-                .setPositiveButton(android.R.string.ok, null).show();
-        });
-        mDrawer.addItem(R.drawable.ic_folder, getString(R.string.file_manager), () -> {
-            Intent i = new Intent(this, FileManagerActivity.class);
-            i.putExtra(FileManagerActivity.EXTRA_FROM_GAME, true);
-            File start = mIsOneShot ? AppPaths.documents(this) : new File(GAME_PATH);
-            i.putExtra(FileManagerActivity.EXTRA_START_PATH, start.getAbsolutePath());
-            startActivity(i);
-        });
-        mDrawer.addItem(R.drawable.ic_exit, getString(R.string.quit), this::requestQuit);
+        mDrawer.addItem(R.drawable.ic_file, "Экспорт лога", this::exportLog);
+        mDrawer.addItem(R.drawable.ic_exit, "Выход", this::requestQuit);
     }
 
     private long mLastBack;
