@@ -227,9 +227,9 @@ public class BsHubActivity extends Activity
 
         mControlBadge = addSettingRow(settings,
             en ? "Touch Controls" : "Сенсорное управление",
-            en ? "Movable joystick or 4-way D-pad" : "Свободный стик или раздельная крестовина",
+            en ? "D-Pad, Stick or Author touch mode" : "Крестовина, стик или авторский тач",
             () -> {
-                BsPrefs.setStickMode(this, !BsPrefs.isStickMode(this));
+                BsPrefs.setControlMode(this, (BsPrefs.getControlMode(this) + 1) % 3);
                 refreshState();
             });
         addDivider(settings);
@@ -408,11 +408,11 @@ public class BsHubActivity extends Activity
         }
 
         boolean mod = BsPrefs.isModerateAspect(this);
-        boolean stick = BsPrefs.isStickMode(this);
+        int cm = BsPrefs.getControlMode(this);
         boolean fps = BsPrefs.isShowFps(this);
 
         mAspectBadge.setText(mod ? "16:10" : "4:3");
-        mControlBadge.setText(en ? (stick ? "Stick" : "D-Pad") : (stick ? "Стик" : "Крест"));
+        mControlBadge.setText(en ? (cm == 2 ? "Author" : cm == 1 ? "Stick" : "D-Pad") : (cm == 2 ? "Автор" : cm == 1 ? "Стик" : "Крест"));
         mFpsBadge.setText(en ? (fps ? "On" : "Off") : (fps ? "Вкл" : "Выкл"));
         mFpsBadge.setBackground(surfaceDrawable(fps ? MILK_PRIMARY : BG_TONAL, STROKE_SUBTLE, 100, false));
         mFpsBadge.setTextColor(fps ? ON_MILK : TEXT_SECONDARY);

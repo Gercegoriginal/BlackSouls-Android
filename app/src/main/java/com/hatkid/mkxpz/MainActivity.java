@@ -277,6 +277,7 @@ public class MainActivity extends SDLActivity
             }
             boolean moderate = com.hatkid.mkxpz.ui.BsPrefs.isModerateAspect(this);
             writeWideFlag(moderate);
+            com.hatkid.mkxpz.ui.BsPrefs.syncTouchModeFile(this, com.hatkid.mkxpz.ui.BsPrefs.getControlMode(this));
             conf.put("fixedAspectRatio", !moderate);
             conf.put("smoothScaling", moderate);
             File bsPatch = extractAsset("patches/blacksouls_patch.rb", "patch_blacksouls.rb");
@@ -508,14 +509,19 @@ public class MainActivity extends SDLActivity
 
         // Раздел 2: Управление (переключатели НЕ закрывают меню)
         mDrawer.addSection(en ? "Controls" : "Управление");
-        if (mTouch != null)
+        if (mTouch != null) {
+            int cm = mTouch.getControlMode();
+            String cmLabel = en
+                ? (cm == 2 ? "Author" : cm == 1 ? "Stick" : "D-Pad")
+                : (cm == 2 ? "Авторский" : cm == 1 ? "Стик" : "Крестовина");
             mDrawer.addToggleItem(R.drawable.ic_gamepad,
                 en ? "Control Type" : "Тип управления",
-                en ? (mTouch.isStickMode() ? "Stick" : "D-Pad") : (mTouch.isStickMode() ? "Стик" : "Крест"),
+                cmLabel,
                 true, () -> {
-                    mTouch.setStickMode(!mTouch.isStickMode());
+                    mTouch.cycleControlMode();
                     rebuildDrawer();
                 });
+        }
         mDrawer.addToggleItem(R.drawable.ic_gamepad,
             en ? "Button Labels" : "Подписи кнопок",
             ruBtns ? (en ? "RU" : "РУС") : (en ? "EN" : "ENG"),

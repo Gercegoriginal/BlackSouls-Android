@@ -69,13 +69,41 @@ public final class BsPrefs
         write(ctx, o);
     }
 
-    public static boolean isStickMode(Context ctx) { return read(ctx).optBoolean("stick_mode", true); }
-    public static void setStickMode(Context ctx, boolean stick)
+    public static final int CONTROL_DPAD   = 0;
+    public static final int CONTROL_STICK  = 1;
+    public static final int CONTROL_AUTHOR = 2;
+
+    public static int getControlMode(Context ctx)
     {
         JSONObject o = read(ctx);
-        try { o.put("stick_mode", stick); } catch (Exception ignored) {}
-        write(ctx, o);
+        if (o.has("control_mode")) {
+            int m = o.optInt("control_mode", CONTROL_STICK);
+            return (m >= 0 && m <= 2) ? m : CONTROL_STICK;
+        }
+        return o.optBoolean("stick_mode", true) ? CONTROL_STICK : CONTROL_DPAD;
     }
+
+    public static void setControlMode(Context ctx, int mode)
+    {
+        int m = (mode >= 0 && mode <= 2) ? mode : CONTROL_STICK;
+        JSONObject o = read(ctx);
+        try {
+            o.put("control_mode", m);
+            o.put("stick_mode", m == CONTROL_STICK);
+        } catch (Exception ignored) {}
+        write(ctx, o);
+        syncTouchModeFile(ctx, m);
+    }
+
+    public static void syncTouchModeFile(Context ctx, int mode)
+    {
+        try (FileOutputStream fos = new FileOutputStream(new File(AppPaths.runtime(ctx), "bs_touch_mode.txt"))) {
+            fos.write(String.valueOf(mode).getBytes("UTF-8"));
+        } catch (Exception ignored) {}
+    }
+
+    public static boolean isStickMode(Context ctx) { return getControlMode(ctx) == CONTROL_STICK; }
+    public static void setStickMode(Context ctx, boolean stick) { setControlMode(ctx, stick ? CONTROL_STICK : CONTROL_DPAD); }
 
     public static boolean isRuButtons(Context ctx) { return read(ctx).optBoolean("ru_buttons", false); }
     public static void setRuButtons(Context ctx, boolean ru)

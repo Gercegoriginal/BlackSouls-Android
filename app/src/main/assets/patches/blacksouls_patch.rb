@@ -81,6 +81,10 @@ module BsPort
           activate
         end
 
+        def item_max
+          90
+        end
+
         def table
           [BsPort::BS_EN1, BsPort::BS_EN2]
         end
@@ -425,5 +429,209 @@ class Bitmap
 
   def text_size(str)
     __bs_text_size(BsPort.clean_text(str))
+  end
+end
+
+
+# Author Touch Mode Engine (1st tap = select, 2nd tap = confirm; tap outside menus = skip / interact)
+module BsPort
+  TOUCH_MODE_FILE = File.join(File.dirname(__FILE__), "bs_touch_mode.txt")
+  @author_touch = false
+  @touch_hooks_installed = false
+  @tap_pending = false
+  @tap_x = 0
+  @tap_y = 0
+  @selectable_seen_frame = -100
+  @touch_mode_tick = 0
+
+  def self.refresh_touch_mode
+    @touch_mode_tick += 1
+    return if @touch_mode_tick > 1 && (@touch_mode_tick % 20) != 0
+    @author_touch = File.exist?(TOUCH_MODE_FILE) && File.read(TOUCH_MODE_FILE).strip == "2"
+  rescue StandardError
+  end
+
+  def self.author_touch?
+    @author_touch
+  end
+
+  def self.on_input_update
+    refresh_touch_mode
+    @tap_pending = false
+    install_touch_hooks unless @touch_hooks_installed
+    return unless @author_touch
+    return unless defined?(Input::MOUSELEFT)
+    if Input.send(:__bs_input_trigger, Input::MOUSELEFT)
+      @tap_pending = true
+      @tap_x = Input.mouse_x
+      @tap_y = Input.mouse_y
+    end
+  rescue StandardError
+  end
+
+  def self.consume_tap!
+    @tap_pending = false
+  end
+
+  def self.tap_pending?
+    @author_touch && @tap_pending
+  end
+
+  def self.menu_active?
+    return true if (Graphics.frame_count - @selectable_seen_frame) <= 1
+    return true if defined?(Scene_File) && defined?(SceneManager) && SceneManager.scene.is_a?(Scene_File)
+    false
+  rescue StandardError
+    false
+  end
+
+  def self.synth_ok?
+    @author_touch && @tap_pending && !menu_active?
+  end
+
+  def self.mark_selectable_active
+    @selectable_seen_frame = Graphics.frame_count
+  rescue StandardError
+  end
+
+  def self.handle_selectable_tap(win)
+    return unless @author_touch
+    return unless win.active && win.visible && !win.disposed? && win.open?
+    mark_selectable_active
+    return unless @tap_pending
+
+    mx = @tap_x
+    my = @tap_y
+    wx = win.x
+    wy = win.y
+    if win.viewport
+      wx += win.viewport.rect.x - win.viewport.ox
+      wy += win.viewport.rect.y - win.viewport.oy
+    end
+    return unless mx >= wx && mx < wx + win.width && my >= wy && my < wy + win.height
+
+    pad = win.respond_to?(:standard_padding) ? win.standard_padding : 12
+    # Прокрутка длинных списков по верхнему/нижнему краю окна
+    if win.respond_to?(:top_row) && win.respond_to?(:page_row_max) && win.respond_to?(:row_max) && win.row_max > win.page_row_max
+      if my < wy + pad
+        win.top_row = [win.top_row - 1, 0].max
+        Sound.play_cursor
+        consume_tap!
+        return
+      elsif my >= wy + win.height - pad
+        win.top_row = [win.top_row + 1, win.row_max - win.page_row_max].min
+        Sound.play_cursor
+        consume_tap!
+        return
+      end
+    end
+
+    return unless mx >= wx + pad && mx < wx + win.width - pad && my >= wy + pad && my < wy + win.height - pad
+
+    cx = mx - (wx + pad) + win.ox
+    cy = my - (wy + pad) + win.oy
+    cnt = win.respond_to?(:item_max) ? win.item_max : 0
+    return if cnt <= 0
+
+    hit = nil
+    cnt.times do |i|
+      r = win.item_rect(i)
+      next unless r
+      if cx >= r.x && cx < r.x + r.width && cy >= r.y && cy < r.y + r.height
+        hit = i
+        break
+      end
+    end
+    return unless hit
+
+    consume_tap!
+    if win.index == hit
+      can_ok = win.respond_to?(:process_ok) && (!win.respond_to?(:ok_enabled?) || win.ok_enabled? || (BsPort.input_window_class && win.is_a?(BsPort.input_window_class)))
+      win.process_ok if can_ok
+    else
+      if win.respond_to?(:select)
+        win.select(hit)
+      else
+        win.index = hit if win.respond_to?(:index=)
+      end
+      Sound.play_cursor
+    end
+  rescue StandardError
+  end
+
+  def self.handle_savefile_tap(scene)
+    return unless tap_pending?
+    wins = scene.instance_variable_get(:@savefile_windows)
+    return unless wins && !wins.empty?
+    mx = @tap_x
+    my = @tap_y
+    wins.each_with_index do |w, i|
+      next unless w && w.visible && !w.disposed?
+      wx = w.x + (w.viewport ? w.viewport.rect.x - w.viewport.ox : 0)
+      wy = w.y + (w.viewport ? w.viewport.rect.y - w.viewport.oy : 0)
+      next unless mx >= wx && mx < wx + w.width && my >= wy && my < wy + w.height
+
+      consume_tap!
+      cur = scene.instance_variable_get(:@index).to_i
+      if cur == i
+        scene.send(:on_savefile_ok) if scene.respond_to?(:on_savefile_ok, true)
+      else
+        wins[cur].selected = false if wins[cur]
+        scene.instance_variable_set(:@index, i)
+        w.selected = true
+        scene.send(:ensure_cursor_visible) if scene.respond_to?(:ensure_cursor_visible, true)
+        Sound.play_cursor
+      end
+      break
+    end
+  rescue StandardError
+  end
+
+  def self.install_touch_hooks
+    return if @touch_hooks_installed
+    return unless defined?(Window_Selectable)
+    @touch_hooks_installed = true
+
+    Window_Selectable.class_eval do
+      alias_method :__bs_sel_update, :update unless method_defined?(:__bs_sel_update)
+      alias_method :__bs_sel_activate, :activate unless method_defined?(:__bs_sel_activate)
+
+      def activate
+        BsPort.mark_selectable_active
+        __bs_sel_activate
+      end
+
+      def update
+        __bs_sel_update
+        BsPort.handle_selectable_tap(self)
+      end
+    end
+
+    if defined?(Scene_File)
+      Scene_File.class_eval do
+        alias_method :__bs_file_update, :update unless method_defined?(:__bs_file_update)
+        def update
+          __bs_file_update
+          BsPort.handle_savefile_tap(self)
+        end
+      end
+    end
+  rescue StandardError
+  end
+end
+
+class << Input
+  alias_method :__bs_input_update, :update unless method_defined?(:__bs_input_update)
+  alias_method :__bs_input_trigger, :trigger? unless method_defined?(:__bs_input_trigger)
+
+  def update
+    __bs_input_update
+    BsPort.on_input_update
+  end
+
+  def trigger?(sym)
+    return true if __bs_input_trigger(sym)
+    return true if sym == :C && BsPort.synth_ok?
+    false
   end
 end

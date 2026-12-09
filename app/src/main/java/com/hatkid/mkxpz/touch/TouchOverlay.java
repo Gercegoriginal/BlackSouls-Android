@@ -2,12 +2,15 @@ package com.hatkid.mkxpz.touch;
 
 import android.app.AlertDialog;
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.SparseArray;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -67,9 +70,28 @@ public class TouchOverlay extends FrameLayout
     // pointer id -> what it is holding
     private final SparseArray<TouchControl> held = new SparseArray<>();
     private final SparseArray<int[]> dpadKeys = new SparseArray<>();
-    private boolean stickMode = true;
+    private int controlMode = com.hatkid.mkxpz.ui.BsPrefs.CONTROL_STICK;
     private float stickDx = 0f, stickDy = 0f;
     private boolean stickActive = false;
+    private Bitmap bmpStickRing, bmpStickRingRun, bmpStickKnob, bmpMenu, bmpMenuPressed;
+    private boolean authorBitmapsLoaded;
+    private final Paint bmpPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private int authorMenuPtr = -1;
+    private boolean authorMenuPressed = false;
+    private int authorStickPtr = -1;
+    private boolean authorStickVisible = false;
+    private float authorStickOriginX, authorStickOriginY, authorStickDx, authorStickDy;
+    private long authorStickDownTime = 0L;
+    private Runnable authorStickShowRunnable;
+    private int[] authorStickKeys = new int[0];
+    private boolean authorSprintHeld = false;
+    private long lastLeftTapTime = 0L;
+    private float lastLeftTapX, lastLeftTapY;
+    private int authorTapPtr = -1;
+    private float authorTapDownX, authorTapDownY;
+    private boolean authorTapMoved = false;
+    private float tapFxX, tapFxY, tapFxAlpha = 0f;
+    private Runnable pendingMouseUp;
     private int mousePointer = -1;
     private boolean mouseRight;
     private float dragDx, dragDy;
@@ -84,7 +106,7 @@ public class TouchOverlay extends FrameLayout
         this.oneshot = oneshot;
         setWillNotDraw(false);
         layout = TouchLayout.load(c, gameId, oneshot);
-        stickMode = com.hatkid.mkxpz.ui.BsPrefs.isStickMode(c);
+        controlMode = com.hatkid.mkxpz.ui.BsPrefs.getControlMode(c);
         stroke.setStyle(Paint.Style.STROKE);
         textP.setTextAlign(Paint.Align.CENTER);
         textP.setFakeBoldText(true);
@@ -102,15 +124,33 @@ public class TouchOverlay extends FrameLayout
 
     public TouchLayout getLayout() { return layout; }
 
-    public boolean isStickMode() { return stickMode; }
-
-    public void setStickMode(boolean on)
-    {
-        stickMode = on;
+    public int getControlMode() { return controlMode; }
+    public void setControlMode(int mode) {
+        releaseAll();
+        controlMode = (mode >= 0 && mode <= 2) ? mode : com.hatkid.mkxpz.ui.BsPrefs.CONTROL_STICK;
         stickDx = 0f; stickDy = 0f; stickActive = false;
-        com.hatkid.mkxpz.ui.BsPrefs.setStickMode(ctx, on);
+        com.hatkid.mkxpz.ui.BsPrefs.setControlMode(ctx, controlMode);
         invalidate();
     }
+    public void cycleControlMode() { setControlMode((controlMode + 1) % 3); }
+    public boolean isStickMode() { return controlMode == com.hatkid.mkxpz.ui.BsPrefs.CONTROL_STICK; }
+    public void setStickMode(boolean on) { setControlMode(on ? com.hatkid.mkxpz.ui.BsPrefs.CONTROL_STICK : com.hatkid.mkxpz.ui.BsPrefs.CONTROL_DPAD); }
+    private Bitmap loadAssetBmp(String name) {
+        try (java.io.InputStream in = ctx.getAssets().open("touch_author/" + name)) { return BitmapFactory.decodeStream(in); }
+        catch (Exception e) { return null; }
+    }
+    private void ensureAuthorBitmaps() {
+        if (authorBitmapsLoaded) return;
+        authorBitmapsLoaded = true;
+        bmpStickRing = loadAssetBmp("stick_ring.png");
+        bmpStickRingRun = loadAssetBmp("stick_ring_run.png");
+        bmpStickKnob = loadAssetBmp("stick_knob.png");
+        bmpMenu = loadAssetBmp("btn_menu.png");
+        bmpMenuPressed = loadAssetBmp("btn_menu_pressed.png");
+    }
+    private float authorMenuRadius() { return Ui.dp(ctx, 25) * globalScale; }
+    private float authorMenuCx() { return Ui.dp(ctx, 20) + authorMenuRadius(); }
+    private float authorMenuCy() { return Ui.dp(ctx, 18) + authorMenuRadius(); }
 
     public boolean isMouseMode() { return layout.mouseMode; }
 
@@ -166,6 +206,10 @@ public class TouchOverlay extends FrameLayout
             return;
         if (getVisibility() != VISIBLE)
             return;
+        if (controlMode == com.hatkid.mkxpz.ui.BsPrefs.CONTROL_AUTHOR && !editing) {
+            drawAuthorOverlay(canvas);
+            return;
+        }
         for (TouchControl c : layout.controls)
             drawControl(canvas, c);
         if (layout.mouseMode && !editing) {
@@ -190,7 +234,7 @@ public class TouchOverlay extends FrameLayout
         textP.setAlpha(Math.min(255, alpha + 80));
 
         if (TouchControl.DPAD.equals(c.type)) {
-            if (stickMode) {
+            if (controlMode == com.hatkid.mkxpz.ui.BsPrefs.CONTROL_STICK) {
                 float baseR = r * 0.88f;
                 fill.setColor(0xFF141414);
                 fill.setAlpha(Math.max(45, (int) (alpha * 0.85f)));
@@ -317,7 +361,7 @@ public class TouchOverlay extends FrameLayout
     private void updateDpad(TouchControl c, int pointerId, float x, float y)
     {
         float dx = x - px(c), dy = y - py(c);
-        if (stickMode) {
+        if (controlMode == com.hatkid.mkxpz.ui.BsPrefs.CONTROL_STICK) {
             float maxR = radius(c) * 0.52f;
             float dist = (float) Math.hypot(dx, dy);
             if (dist > maxR && dist > 0f) {
@@ -376,6 +420,176 @@ public class TouchOverlay extends FrameLayout
             SDLActivity.onNativeMouse(mouseRight ? 2 : 1, MotionEvent.ACTION_UP, 0, 0, false);
             mousePointer = -1;
         }
+        if (authorMenuPtr >= 0 || authorMenuPressed) { authorMenuPtr = -1; authorMenuPressed = false; keyUp(KeyEvent.KEYCODE_X); }
+        if (authorStickShowRunnable != null) { handler.removeCallbacks(authorStickShowRunnable); authorStickShowRunnable = null; }
+        releaseAuthorStick();
+        authorTapPtr = -1;
+        if (pendingMouseUp != null) { handler.removeCallbacks(pendingMouseUp); pendingMouseUp.run(); }
+    }
+    private void drawAuthorOverlay(Canvas cv)
+    {
+        ensureAuthorBitmaps();
+        int baseAlpha = Math.max(140, Math.min(255, (int) (255 * Math.max(0.55f, globalOpacity * 1.5f))));
+        float mr = authorMenuRadius(), mcx = authorMenuCx(), mcy = authorMenuCy();
+        Bitmap mb = authorMenuPressed ? bmpMenuPressed : bmpMenu;
+        bmpPaint.setAlpha(authorMenuPressed ? 255 : baseAlpha);
+        rect.set(mcx - mr, mcy - mr, mcx + mr, mcy + mr);
+        if (mb != null) cv.drawBitmap(mb, null, rect, bmpPaint);
+        else { fill.setColor(authorMenuPressed ? 0xFFDDD8CE : 0xCC141414); cv.drawCircle(mcx, mcy, mr, fill); }
+
+        if (authorStickVisible) {
+            float sr = Ui.dp(ctx, 64) * globalScale, kr = sr * 0.44f;
+            Bitmap ring = authorSprintHeld ? bmpStickRingRun : bmpStickRing;
+            bmpPaint.setAlpha(Math.min(255, baseAlpha + 35));
+            rect.set(authorStickOriginX - sr, authorStickOriginY - sr, authorStickOriginX + sr, authorStickOriginY + sr);
+            if (ring != null) cv.drawBitmap(ring, null, rect, bmpPaint);
+            float kx = authorStickOriginX + authorStickDx, ky = authorStickOriginY + authorStickDy;
+            bmpPaint.setAlpha(245);
+            rect.set(kx - kr, ky - kr, kx + kr, ky + kr);
+            if (bmpStickKnob != null) cv.drawBitmap(bmpStickKnob, null, rect, bmpPaint);
+            if (authorSprintHeld) {
+                textP.setTextSize(Ui.dp(ctx, 11));
+                textP.setColor(0xFFE85C56);
+                textP.setAlpha(240);
+                cv.drawText(com.hatkid.mkxpz.ui.BsPrefs.isEn(ctx) ? "RUN" : "БЕГ",
+                    authorStickOriginX, authorStickOriginY - sr - Ui.dp(ctx, 6), textP);
+            }
+        }
+        if (tapFxAlpha > 0.02f) {
+            float tr = Ui.dp(ctx, 12) + (1f - tapFxAlpha) * Ui.dp(ctx, 18);
+            stroke.setColor(0xFFDDD8CE);
+            stroke.setAlpha((int) (tapFxAlpha * 170));
+            stroke.setStrokeWidth(Ui.dp(ctx, 1.8f));
+            cv.drawCircle(tapFxX, tapFxY, tr, stroke);
+            tapFxAlpha *= 0.80f;
+            postInvalidateOnAnimation();
+        } else tapFxAlpha = 0f;
+    }
+
+    private void sendAuthorTap(float x, float y)
+    {
+        if (pendingMouseUp != null) { handler.removeCallbacks(pendingMouseUp); pendingMouseUp.run(); }
+        tapFxX = x; tapFxY = y; tapFxAlpha = 1f;
+        invalidate();
+        SDLActivity.onNativeMouse(0, MotionEvent.ACTION_MOVE, x, y, false);
+        SDLActivity.onNativeMouse(1, MotionEvent.ACTION_DOWN, x, y, false);
+        final float fx = x, fy = y;
+        pendingMouseUp = () -> { pendingMouseUp = null; SDLActivity.onNativeMouse(1, MotionEvent.ACTION_UP, fx, fy, false); };
+        handler.postDelayed(pendingMouseUp, 55);
+    }
+
+    private void updateAuthorStick(float dx, float dy)
+    {
+        float maxR = Ui.dp(ctx, 42) * globalScale, dist = (float) Math.hypot(dx, dy);
+        if (dist > maxR && dist > 0f) { authorStickDx = dx * (maxR / dist); authorStickDy = dy * (maxR / dist); }
+        else { authorStickDx = dx; authorStickDy = dy; }
+        float dead = Ui.dp(ctx, 13) * globalScale;
+        java.util.ArrayList<Integer> want = new java.util.ArrayList<>();
+        if (dist > dead) {
+            double ang = Math.toDegrees(Math.atan2(dy, dx));
+            if (diagonal) {
+                if (ang > -67.5 && ang < 67.5) want.add(KeyEvent.KEYCODE_DPAD_RIGHT);
+                if (ang > 112.5 || ang < -112.5) want.add(KeyEvent.KEYCODE_DPAD_LEFT);
+                if (ang > 22.5 && ang < 157.5) want.add(KeyEvent.KEYCODE_DPAD_DOWN);
+                if (ang < -22.5 && ang > -157.5) want.add(KeyEvent.KEYCODE_DPAD_UP);
+            } else {
+                if (ang >= -45 && ang < 45) want.add(KeyEvent.KEYCODE_DPAD_RIGHT);
+                else if (ang >= 45 && ang < 135) want.add(KeyEvent.KEYCODE_DPAD_DOWN);
+                else if (ang >= -135 && ang < -45) want.add(KeyEvent.KEYCODE_DPAD_UP);
+                else want.add(KeyEvent.KEYCODE_DPAD_LEFT);
+            }
+        }
+        for (int k : authorStickKeys) if (!want.contains(k)) keyUp(k);
+        int[] now = new int[want.size()];
+        for (int i = 0; i < now.length; i++) {
+            now[i] = want.get(i);
+            boolean had = false;
+            for (int k : authorStickKeys) had |= (k == now[i]);
+            if (!had) keyDown(now[i]);
+        }
+        authorStickKeys = now;
+        invalidate();
+    }
+
+    private void releaseAuthorStick()
+    {
+        for (int k : authorStickKeys) keyUp(k);
+        authorStickKeys = new int[0];
+        if (authorSprintHeld) { authorSprintHeld = false; keyUp(KeyEvent.KEYCODE_SHIFT_LEFT); }
+        authorStickPtr = -1; authorStickVisible = false; authorStickDx = 0f; authorStickDy = 0f;
+    }
+    private boolean authorTouch(MotionEvent e)
+    {
+        int action = e.getActionMasked(), idx = e.getActionIndex(), pid = e.getPointerId(idx);
+        switch (action) {
+            case MotionEvent.ACTION_DOWN:
+            case MotionEvent.ACTION_POINTER_DOWN: {
+                float x = e.getX(idx), y = e.getY(idx);
+                if (authorMenuPtr < 0 && Math.hypot(x - authorMenuCx(), y - authorMenuCy()) <= authorMenuRadius() * 1.35f) {
+                    authorMenuPtr = pid; authorMenuPressed = true; keyDown(KeyEvent.KEYCODE_X); invalidate();
+                    return true;
+                }
+                if (x < getWidth() * 0.48f && authorStickPtr < 0) {
+                    long now = SystemClock.uptimeMillis();
+                    boolean dbl = (now - lastLeftTapTime) <= 340L && Math.hypot(x - lastLeftTapX, y - lastLeftTapY) <= Ui.dp(ctx, 76);
+                    authorStickPtr = pid; authorStickOriginX = x; authorStickOriginY = y;
+                    authorStickDx = 0f; authorStickDy = 0f; authorStickDownTime = now;
+                    if (authorStickShowRunnable != null) { handler.removeCallbacks(authorStickShowRunnable); authorStickShowRunnable = null; }
+                    if (dbl) {
+                        lastLeftTapTime = 0L; authorStickVisible = true;
+                        if (!authorSprintHeld) { authorSprintHeld = true; keyDown(KeyEvent.KEYCODE_SHIFT_LEFT); }
+                        invalidate();
+                    } else {
+                        authorStickVisible = false;
+                        final int fpid = pid;
+                        authorStickShowRunnable = () -> { if (authorStickPtr == fpid) { authorStickVisible = true; invalidate(); } };
+                        handler.postDelayed(authorStickShowRunnable, 150);
+                    }
+                    return true;
+                }
+                if (authorTapPtr < 0) { authorTapPtr = pid; authorTapDownX = x; authorTapDownY = y; authorTapMoved = false; }
+                return true;
+            }
+            case MotionEvent.ACTION_MOVE:
+                for (int i = 0; i < e.getPointerCount(); i++) {
+                    int id = e.getPointerId(i);
+                    float x = e.getX(i), y = e.getY(i);
+                    if (id == authorStickPtr) {
+                        float dx = x - authorStickOriginX, dy = y - authorStickOriginY;
+                        if (!authorStickVisible && Math.hypot(dx, dy) > Ui.dp(ctx, 14)) {
+                            if (authorStickShowRunnable != null) { handler.removeCallbacks(authorStickShowRunnable); authorStickShowRunnable = null; }
+                            authorStickVisible = true;
+                        }
+                        if (authorStickVisible) updateAuthorStick(dx, dy);
+                    } else if (id == authorTapPtr && Math.hypot(x - authorTapDownX, y - authorTapDownY) > Ui.dp(ctx, 26)) {
+                        authorTapMoved = true;
+                    }
+                }
+                return true;
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_POINTER_UP:
+            case MotionEvent.ACTION_CANCEL:
+                if (action == MotionEvent.ACTION_CANCEL) { releaseAll(); return true; }
+                if (pid == authorMenuPtr) {
+                    authorMenuPtr = -1; authorMenuPressed = false; keyUp(KeyEvent.KEYCODE_X); invalidate();
+                } else if (pid == authorStickPtr) {
+                    if (authorStickShowRunnable != null) { handler.removeCallbacks(authorStickShowRunnable); authorStickShowRunnable = null; }
+                    boolean wasStick = authorStickVisible;
+                    long dur = SystemClock.uptimeMillis() - authorStickDownTime;
+                    releaseAuthorStick();
+                    if (!wasStick && dur <= 320L) {
+                        lastLeftTapTime = SystemClock.uptimeMillis();
+                        lastLeftTapX = e.getX(idx); lastLeftTapY = e.getY(idx);
+                        sendAuthorTap(e.getX(idx), e.getY(idx));
+                    }
+                    invalidate();
+                } else if (pid == authorTapPtr) {
+                    authorTapPtr = -1;
+                    if (!authorTapMoved) sendAuthorTap(e.getX(idx), e.getY(idx));
+                }
+                return true;
+        }
+        return true;
     }
 
     private void mouse(int action, float x, float y)
@@ -394,6 +608,8 @@ public class TouchOverlay extends FrameLayout
             return editTouch(e);
         if (autoHidden)
             return false;
+        if (controlMode == com.hatkid.mkxpz.ui.BsPrefs.CONTROL_AUTHOR)
+            return authorTouch(e);
         int action = e.getActionMasked();
         int idx = e.getActionIndex();
         int pid = e.getPointerId(idx);
