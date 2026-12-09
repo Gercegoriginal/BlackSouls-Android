@@ -398,7 +398,11 @@ public class MainActivity extends SDLActivity
             if (Build.VERSION.SDK_INT >= 30 && mSurface != null) {
                 android.view.Surface s = mSurface.getHolder().getSurface();
                 if (s != null && s.isValid())
-                    s.setFrameRate(60f, android.view.Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE);
+                    float hz = com.hatkid.mkxpz.ui.BsPrefs.is120Hz(this) ? 120f : 60f;
+                    s.setFrameRate(hz, android.view.Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE);
+                    android.view.WindowManager.LayoutParams wlp = getWindow().getAttributes();
+                    wlp.preferredRefreshRate = hz;
+                    getWindow().setAttributes(wlp);
             }
         } catch (Throwable t) {
             Log.w(TAG, "Cannot set 60 Hz: " + t);
@@ -483,7 +487,7 @@ public class MainActivity extends SDLActivity
             int sw = mLayout.getWidth();
             int sh = mLayout.getHeight();
             if (sw <= 0 || sh <= 0) return;
-            boolean moderate = com.hatkid.mkxpz.ui.BsPrefs.isModerateAspect(this);
+            boolean hz120 = com.hatkid.mkxpz.ui.BsPrefs.is120Hz(this);
             int targetW = moderate
                 ? Math.min(sw, Math.round(sh * 1.60f))        // Умеренный 16:10
                 : Math.min(sw, Math.round(sh * (544f / 416f))); // Оригинал 4:3
@@ -565,11 +569,11 @@ public class MainActivity extends SDLActivity
         // Раздел 3: Экран и система
         mDrawer.addSection(en ? "Display & System" : "Экран и система");
         mDrawer.addToggleItem(R.drawable.ic_info,
-            en ? "Screen Ratio" : "Формат экрана",
-            moderate ? "16:10" : "4:3",
-            true, () -> {
-                com.hatkid.mkxpz.ui.BsPrefs.setModerateAspect(this, !moderate);
-                applySurfaceAspect();
+            en ? "Refresh Rate" : "Частота экрана",
+            hz120 ? "120 Hz" : "60 Hz",
+            hz120, () -> {
+                com.hatkid.mkxpz.ui.BsPrefs.set120Hz(this, !hz120);
+                preferSixtyHertz();
                 rebuildDrawer();
             });
         mDrawer.addToggleItem(R.drawable.ic_info,
@@ -729,7 +733,7 @@ public class MainActivity extends SDLActivity
             @Override public void run() {
                 if (isFinishing()) return;
                 JSONObject cur = readAchievements();
-                for (String[] row : com.hatkid.mkxpz.ui.BsDialogs.ACH_LIST) {
+                for (String[] row : com.hatkid.mkxpz.ui.BsDialogs.getAchList(this)) {
                     if (cur.optBoolean(row[0], false) && !mKnownAch.contains(row[0])) {
                         mKnownAch.add(row[0]);
                         mAchQueue.add(row);
@@ -763,18 +767,31 @@ public class MainActivity extends SDLActivity
         card.setBackground(bg);
         if (android.os.Build.VERSION.SDK_INT >= 21) card.setElevation(Ui.dp(this, 12));
 
-        android.widget.TextView badge = new android.widget.TextView(this);
-        badge.setText(iconForAch(row[0]));
-        badge.setTextSize(20);
-        badge.setTextColor(0xFF141414);
-        badge.setGravity(android.view.Gravity.CENTER);
-        android.graphics.drawable.GradientDrawable badgeBg = new android.graphics.drawable.GradientDrawable();
-        badgeBg.setColor(0xFFDDD8CE);
-        badgeBg.setCornerRadius(Ui.dp(this, 8));
-        badge.setBackground(badgeBg);
-        android.widget.LinearLayout.LayoutParams blp = new android.widget.LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40));
+        android.graphics.Bitmap bmp = com.hatkid.mkxpz.ui.BsDialogs.loadIcon(this, row[0]);
+        android.widget.LinearLayout.LayoutParams blp = new android.widget.LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44));
         blp.rightMargin = Ui.dp(this, 10);
-        card.addView(badge, blp);
+        if (bmp != null) {
+            android.widget.ImageView iv = new android.widget.ImageView(this);
+            iv.setImageBitmap(bmp);
+            iv.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            android.graphics.drawable.GradientDrawable ibg = new android.graphics.drawable.GradientDrawable();
+            ibg.setCornerRadius(Ui.dp(this, 8));
+            ibg.setStroke(Math.max(1, Ui.dp(this, 1)), 0xFFDDD8CE);
+            iv.setBackground(ibg);
+            if (android.os.Build.VERSION.SDK_INT >= 21) iv.setClipToOutline(true);
+            card.addView(iv, blp);
+        } else {
+            android.widget.TextView badge = new android.widget.TextView(this);
+            badge.setText("★");
+            badge.setTextSize(20);
+            badge.setTextColor(0xFF141414);
+            badge.setGravity(android.view.Gravity.CENTER);
+            android.graphics.drawable.GradientDrawable badgeBg = new android.graphics.drawable.GradientDrawable();
+            badgeBg.setColor(0xFFDDD8CE);
+            badgeBg.setCornerRadius(Ui.dp(this, 8));
+            badge.setBackground(badgeBg);
+            card.addView(badge, blp);
+        }
 
         android.widget.LinearLayout col = new android.widget.LinearLayout(this);
         col.setOrientation(android.widget.LinearLayout.VERTICAL);

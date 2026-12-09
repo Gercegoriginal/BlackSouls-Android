@@ -227,126 +227,113 @@ module BsPort
   rescue StandardError
   end
 
+  BOSS_RULES = {
+    "HIRYUHERU"     => ["hellkaiser", "хелкайзер", "виверн", "wyvern", "飛竜"],
+    "HADAKA"        => ["naked king", "голый король", "обнажённ", "裸の王"],
+    "BUMEREN"       => ["bremen", "бремен", "ブレーメン"],
+    "HIENA"         => ["hyena", "гиен", "ハイエナ"],
+    "HAMERUN"       => ["hamelin", "гамельн", "крысолов", "ハーメルン"],
+    "YROIKISHI"     => ["armor knight", "рыцарь в доспех", "бронированн", "鎧騎士"],
+    "PATORASH"      => ["patrasche", "патраш", "パトラッシュ"],
+    "HENZERU"       => ["hansel", "гензель", "гретель", "gretel", "ヘンゼル"],
+    "KURAKEN"       => ["kraken", "кракен", "クラーケン"],
+    "AHIRU"         => ["ugly duckling", "гадкий утён", "утенок", "アヒル"],
+    "BEHIMOS"       => ["behemoth", "бегемот", "ベヒーモス"],
+    "MAMENOKI"      => ["beanstalk", "бобов", "豆の木"],
+    "KANSHISHA"     => ["watcher", "наблюдател", "страж", "監視者"],
+    "PETERNPAN"     => ["peter pan", "питер пэн", "ピーターパン"],
+    "UTAUHONE"      => ["singing bone", "поющая кость", "歌う骨"],
+    "FURYU"         => ["ancient dragon", "древний дракон", "古竜"],
+    "KAERU"         => ["frog", "лягуш", "カエル"],
+    "ARAJIN"        => ["aladdin", "аладдин", "アラジン"],
+    "ADAMU"         => ["adam", "адам", "アダム"],
+    "SHINDERERA"    => ["cinderella", "золушк", "シンデレラ"],
+    "TAIYOUNOKISHI" => ["sun knight", "рыцарь солнц", "солнечн", "太陽の騎士"],
+    "MAKINOBASHA"   => ["carriage", "карет", "馬車"],
+    "NINGYO"        => ["mermaid", "русал", "人魚"],
+    "SHIKIJOU"      => ["lust", "похот", "色情"],
+    "SHIRAYUKI"     => ["snow white", "белоснеж", "白雪"],
+    "RAPUN"         => ["rapunzel", "рапунцел", "ラプンツェル"],
+    "DEMON"         => ["demon", "демон", "デーモン"],
+    "HANCE"         => ["hance", "ганс", "ハンス"],
+    "TOKEIWANI"     => ["crocodile", "крокодил", "時計ワニ"],
+    "ROBANOOU"      => ["donkey", "ослин", "осёл", "ロバの王"],
+    "HELKAISER"     => ["helkaiser", "хелкайзер", "ヘルカイザー"],
+    "SHINDOBATO"    => ["sinbad", "синдбад", "シンドバッド"],
+    "KOKURYU"       => ["black dragon", "чёрный дракон", "черный дракон", "黒竜"],
+    "RIRITH"        => ["lilith", "лилит", "リリス"],
+    "BANDA"         => ["bandersnatch", "брандашмыг", "バンダースナッチ"],
+    "SHIRASU"       => ["shirasu", "сирас", "シラス"],
+    "VIRUTO"        => ["wilt", "вилт", "вильто", "ヴィルト"],
+    "VAMPARE"       => ["vampire", "вампир", "ヴァンパイア"],
+    "KUROKISHI"     => ["black knight", "чёрный рыцарь", "черный рыцарь", "黒騎士"],
+    "BAFO"          => ["baphomet", "бафомет", "バフォメット"],
+    "VICTORIA"      => ["victoria", "виктория", "ヴィクトリア"],
+    "GOUMONJOOU"    => ["torture queen", "королева пыток", "拷問女王"],
+    "AKAZUKIN"      => ["red hood", "красная шапочк", "赤ずきん"],
+    "JABA"          => ["jabberwock", "бармаглот", "ジャバウォック"],
+    "NOROWASHIANI"  => ["cursed brother", "проклятый брат", "呪わしい兄"],
+    "NOROWASHIIMO"  => ["cursed sister", "проклятая сестр", "呪わしい妹"],
+    "GOOSE"         => ["goose", "гусын", "матушка гус", "グース"],
+    "MATCHIURI"     => ["match girl", "со спичками", "マッチ売"],
+    "SEIJUJANNU"    => ["jeanne", "жанна", "ジャンヌ"],
+    "SEIJOKATARINA" => ["katarina", "катарина", "каталина", "カタリナ"]
+  }
+
+  END_RULES = {
+    "A_END"           => ["end a", "ending a", "концовка a", "a_end"],
+    "B_END"           => ["end b", "ending b", "концовка b", "b_end"],
+    "C_END"           => ["end c", "ending c", "концовка c", "c_end"],
+    "D_END"           => ["end d", "ending d", "концовка d", "d_end"],
+    "REDHOOD_END"     => ["redhood_end", "красная шапочка", "red hood end"],
+    "LEAF_END"        => ["leaf_end", "лиф", "leaf end"],
+    "DOROSH_END"      => ["dorosh_end", "дороти", "dorothy end"],
+    "JANU_END"        => ["janu_end", "жанна", "jeanne end"],
+    "VIKUTORIA_END"   => ["vikutoria_end", "виктория", "victoria end"],
+    "MIRANDA_END"     => ["miranda_end", "миранда", "miranda end"],
+    "KATARINA_END"    => ["katarina_end", "катарина", "katarina end"],
+    "GESU_END"        => ["gesu_end", "гесу", "gesu end"],
+    "ERUMA_END"       => ["eruma_end", "эльма", "elma end"],
+    "ERIZABEDO_END"   => ["erizabedo_end", "елизавета", "elizabeth end"],
+    "ITENDEDTHESTORY" => ["endedthestory", "itendedthestory", "история окончена"]
+  }
+
+  def self.match_and_unlock(text, rules)
+    return if !text || text.empty?
+    low = text.downcase
+    rules.each do |ach_id, keys|
+      next if @unlocked[ach_id]
+      if keys.any? { |k| low.include?(k) }
+        unlock(ach_id)
+      end
+    end
+  end
+
   def self.check_progress
     return unless defined?(SceneManager) && SceneManager.scene
     in_map = defined?(Scene_Map) && SceneManager.scene_is?(Scene_Map)
     in_battle = defined?(Scene_Battle) && SceneManager.scene_is?(Scene_Battle)
-    return unless in_map || in_battle
-    return unless defined?($game_party) && $game_party && defined?($game_system) && $game_system
-    return unless defined?($game_map) && $game_map && $game_map.map_id > 0
 
-    if in_battle
+    if in_battle && defined?($game_troop) && $game_troop
+      @last_enemies = ($game_troop.members.map { |m| m.original_name.to_s } rescue [])
       @was_in_battle = true
     elsif @was_in_battle && in_map
       @was_in_battle = false
-      unlock("first_victory")
+      if @last_enemies
+        @last_enemies.each { |en_name| match_and_unlock(en_name, BOSS_RULES) }
+      end
     end
 
-    steps = ($game_party.steps rescue 0)
-    saves = ($game_system.save_count rescue 0)
-    battles = ($game_system.battle_count rescue 0)
-
-    # Не триггерим ачивки на стартовом интро, пока игрок реально не начал играть
-    return if steps < 1 && saves < 1 && battles < 1
-
-    unlock("first_step") if steps >= 1
-
-    @maps_visited[$game_map.map_id] = true
-    mc = @maps_visited.size
-    unlock("deep_explore") if mc >= 10
-    unlock("world_walker") if mc >= 25
-    unlock("cartographer") if mc >= 50
-
-    gold = ($game_party.gold rescue 0)
-    unlock("souls_1000")   if gold >= 1000
-    unlock("souls_10000")  if gold >= 10000
-    unlock("souls_50000")  if gold >= 50000
-    unlock("souls_100000") if gold >= 100000
-
-    unlock("steps_100")   if steps >= 100
-    unlock("steps_1000")  if steps >= 1000
-    unlock("steps_5000")  if steps >= 5000
-    unlock("steps_15000") if steps >= 15000
-
-    unlock("first_save") if saves >= 1
-    unlock("saves_5")    if saves >= 5
-    unlock("saves_25")   if saves >= 25
-    unlock("saves_50")   if saves >= 50
-
-    unlock("first_battle")  if battles >= 1
-    unlock("battles_10")    if battles >= 10
-    unlock("battles_50")    if battles >= 50
-    unlock("battles_150")   if battles >= 150
-    unlock("battles_300")   if battles >= 300
-
-    secs = (Graphics.frame_count / [Graphics.frame_rate, 1].max rescue 0)
-    unlock("time_1h")  if secs >= 3600
-    unlock("time_5h")  if secs >= 18000
-    unlock("time_10h") if secs >= 36000
-    unlock("time_20h") if secs >= 72000
-
-    items_n   = ($game_party.items.size rescue 0)
-    weapons_n = ($game_party.weapons.size rescue 0)
-    armors_n  = ($game_party.armors.size rescue 0)
-    unlock("items_10")   if items_n >= 10
-    unlock("items_30")   if items_n >= 30
-    unlock("items_60")   if items_n >= 60
-    unlock("weapons_5")  if weapons_n >= 5
-    unlock("weapons_15") if weapons_n >= 15
-    unlock("weapons_30") if weapons_n >= 30
-    unlock("armors_5")   if armors_n >= 5
-    unlock("armors_15")  if armors_n >= 15
-    unlock("armors_30")  if armors_n >= 30
-
-    members = ($game_party.members rescue [])
-    unlock("party_2") if members.size >= 2
-    unlock("party_3") if members.size >= 3
-    unlock("party_4") if members.size >= 4
-
-    leader = members[0]
-    if leader
-      lvl = (leader.level rescue 1)
-      unlock("lvl_5")  if lvl >= 5
-      unlock("lvl_10") if lvl >= 10
-      unlock("lvl_20") if lvl >= 20
-      unlock("lvl_35") if lvl >= 35
-      unlock("lvl_50") if lvl >= 50
-      unlock("lvl_75") if lvl >= 75
-      unlock("lvl_99") if lvl >= 99
-
-      unlock("hp_500")  if (leader.mhp rescue 0) >= 500
-      unlock("hp_1500") if (leader.mhp rescue 0) >= 1500
-      unlock("hp_5000") if (leader.mhp rescue 0) >= 5000
-      unlock("mp_200")  if (leader.mmp rescue 0) >= 200
-      unlock("mp_500")  if (leader.mmp rescue 0) >= 500
-      unlock("atk_100") if (leader.atk rescue 0) >= 100
-      unlock("atk_300") if (leader.atk rescue 0) >= 300
-      unlock("atk_700") if (leader.atk rescue 0) >= 700
-      unlock("def_100") if (leader.def rescue 0) >= 100
-      unlock("def_300") if (leader.def rescue 0) >= 300
-      unlock("mat_100") if (leader.mat rescue 0) >= 100
-      unlock("mat_300") if (leader.mat rescue 0) >= 300
-      unlock("agi_100") if (leader.agi rescue 0) >= 100
-      unlock("luk_100") if (leader.luk rescue 0) >= 100
-
-      sk = (leader.skills.size rescue 0)
-      unlock("skills_10") if sk >= 10
-      unlock("skills_25") if sk >= 25
-      unlock("skills_50") if sk >= 50
-
-      eq = (leader.equips rescue [])
-      unlock("rich_equip") if eq.size >= 4 && eq.compact.size == eq.size
+    # Проверка имён активных переключателей на концовки
+    if defined?($game_switches) && $game_switches && defined?($data_system) && $data_system && $data_system.switches
+      sw_names = $data_system.switches
+      (1...sw_names.size).each do |i|
+        next unless $game_switches[i]
+        nm = sw_names[i]
+        next if !nm || nm.empty?
+        match_and_unlock(nm, END_RULES)
+      end
     end
-
-    unlock("true_hunter") if @unlocked.size >= 50
-  rescue StandardError
-  end
-
-  def self.apply_aspect
-    wide = File.exist?(WIDE_FILE) ? (File.read(WIDE_FILE).strip != "0") : true
-    return if @last_wide == wide
-    @last_wide = wide
-    Graphics.fixed_aspect_ratio = !wide if Graphics.respond_to?(:fixed_aspect_ratio=)
   rescue StandardError
   end
 

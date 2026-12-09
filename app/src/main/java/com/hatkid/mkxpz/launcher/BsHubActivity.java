@@ -211,10 +211,10 @@ public class BsHubActivity extends Activity
         settings.addView(setTitle);
 
         mAspectBadge = addSettingRow(settings,
-            en ? "Screen Ratio" : "Формат экрана",
-            en ? "Balanced 16:10 or Original 4:3" : "Умеренный 16:10 или Оригинал 4:3",
+            en ? "Refresh Rate" : "Частота экрана",
+            en ? "120 Hz smooth touch & UI or 60 Hz" : "120 Гц плавный отклик или 60 Гц",
             () -> {
-                BsPrefs.setModerateAspect(this, !BsPrefs.isModerateAspect(this));
+                BsPrefs.set120Hz(this, !BsPrefs.is120Hz(this));
                 refreshState();
             });
         addDivider(settings);
@@ -382,11 +382,11 @@ public class BsHubActivity extends Activity
             mPlayBtn.setText(en ? "SELECT GAME" : "ВЫБРАТЬ ИГРУ");
         }
 
-        boolean mod = BsPrefs.isModerateAspect(this);
+        boolean hz120 = BsPrefs.is120Hz(this);
         boolean stick = BsPrefs.isStickMode(this);
         boolean fps = BsPrefs.isShowFps(this);
 
-        mAspectBadge.setText(mod ? "16:10" : "4:3");
+        mAspectBadge.setText(hz120 ? "120 Hz" : "60 Hz");
         mControlBadge.setText(en ? (stick ? "Stick" : "D-Pad") : (stick ? "Стик" : "Крест"));
         mFpsBadge.setText(en ? (fps ? "On" : "Off") : (fps ? "Вкл" : "Выкл"));
         mFpsBadge.setBackground(surfaceDrawable(fps ? MILK_PRIMARY : BG_TONAL, STROKE_SUBTLE, 100, false));

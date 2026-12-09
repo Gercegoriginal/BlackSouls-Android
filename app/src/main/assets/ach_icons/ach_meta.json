@@ -1,326 +1,456 @@
 [
   {
     "id": "HIENA",
+    "ru_name": "Hyena of Hunger",
+    "ru_desc": "Defeat Hyena of Hunger",
     "en_name": "Hyena of Hunger",
     "en_desc": "Defeat Hyena of Hunger"
   },
   {
     "id": "HENZERU",
+    "ru_name": "Hansel and Gretel",
+    "ru_desc": "Defeat Hansel and Gretel",
     "en_name": "Hansel and Gretel",
     "en_desc": "Defeat Hansel and Gretel"
   },
   {
     "id": "HAMERUN",
+    "ru_name": "Pied Piper of Elixir",
+    "ru_desc": "Defeat Pied Piper of Elixir",
     "en_name": "Pied Piper of Elixir",
     "en_desc": "Defeat Pied Piper of Elixir"
   },
   {
     "id": "HADAKA",
+    "ru_name": "Iron King",
+    "ru_desc": "Defeat Iron King",
     "en_name": "Iron King",
     "en_desc": "Defeat Iron King"
   },
   {
     "id": "YROIKISHI",
+    "ru_name": "Knight in Armor",
+    "ru_desc": "Defeat Knight in Armor",
     "en_name": "Knight in Armor",
     "en_desc": "Defeat Knight in Armor"
   },
   {
     "id": "ADAMU",
+    "ru_name": "Beauty and the Beast",
+    "ru_desc": "Defeat Beast Adam, La Belle",
     "en_name": "Beauty and the Beast",
     "en_desc": "Defeat Beast Adam, La Belle"
   },
   {
     "id": "TAIYOUNOKISHI",
+    "ru_name": "Knight of the Sun Apollo, Knight of the Wind Boreas",
+    "ru_desc": "Defeat Knight of the Sun Apollo, Knight of the Wind Boreas",
     "en_name": "Knight of the Sun Apollo, Knight of the Wind Boreas",
     "en_desc": "Defeat Knight of the Sun Apollo, Knight of the Wind Boreas"
   },
   {
     "id": "SHINDERERA",
+    "ru_name": "Ash-clad Princess Cinderella",
+    "ru_desc": "Defeat Ash-clad Princess Cinderella",
     "en_name": "Ash-clad Princess Cinderella",
     "en_desc": "Defeat Ash-clad Princess Cinderella"
   },
   {
     "id": "KURAKEN",
+    "ru_name": "Trashlord Kraken",
+    "ru_desc": "Defeat Trashlord Kraken",
     "en_name": "Trashlord Kraken",
     "en_desc": "Defeat Trashlord Kraken"
   },
   {
     "id": "RIRITH",
+    "ru_name": "Divine Mistake Lilith",
+    "ru_desc": "Defeat Divine Mistake Lilith",
     "en_name": "Divine Mistake Lilith",
     "en_desc": "Defeat Divine Mistake Lilith"
   },
   {
     "id": "BEHIMOS",
+    "ru_name": "Monster Behemoth",
+    "ru_desc": "Defeat Monster Behemoth",
     "en_name": "Monster Behemoth",
     "en_desc": "Defeat Monster Behemoth"
   },
   {
     "id": "PATORASH",
+    "ru_name": "Devourer Patrasche",
+    "ru_desc": "Defeat Devourer Patrasche",
     "en_name": "Devourer Patrasche",
     "en_desc": "Defeat Devourer Patrasche"
   },
   {
     "id": "KANSHISHA",
+    "ru_name": "One Who Observes",
+    "ru_desc": "Defeat One Who Observes",
     "en_name": "One Who Observes",
     "en_desc": "Defeat One Who Observes"
   },
   {
     "id": "BAFO",
+    "ru_name": "Black Judge Baphomet",
+    "ru_desc": "Defeat Black Judge Baphomet",
     "en_name": "Black Judge Baphomet",
     "en_desc": "Defeat Black Judge Baphomet"
   },
   {
     "id": "KOKURYU",
+    "ru_name": "Black Drake Caramille",
+    "ru_desc": "Defeat Black Drake Caramille",
     "en_name": "Black Drake Caramille",
     "en_desc": "Defeat Black Drake Caramille"
   },
   {
     "id": "KAERU",
+    "ru_name": "Princess Frog",
+    "ru_desc": "Defeat Princess Frog",
     "en_name": "Princess Frog",
     "en_desc": "Defeat Princess Frog"
   },
   {
     "id": "NINGYO",
+    "ru_name": "Little Mermaid",
+    "ru_desc": "Defeat Little Mermaid",
     "en_name": "Little Mermaid",
     "en_desc": "Defeat Little Mermaid"
   },
   {
     "id": "HANCE",
+    "ru_name": "Iron Hans",
+    "ru_desc": "Defeat Iron Hans",
     "en_name": "Iron Hans",
     "en_desc": "Defeat Iron Hans"
   },
   {
     "id": "SHIRAYUKI",
+    "ru_name": "Snow White",
+    "ru_desc": "Defeat Snow White",
     "en_name": "Snow White",
     "en_desc": "Defeat Snow White"
   },
   {
     "id": "RAPUN",
+    "ru_name": "Rapunzel",
+    "ru_desc": "Defeat Rapunzel",
     "en_name": "Rapunzel",
     "en_desc": "Defeat Rapunzel"
   },
   {
     "id": "MAKINOBASHA",
+    "ru_name": "Pumpkin Carriage",
+    "ru_desc": "Defeat Pumpkin Carriage",
     "en_name": "Pumpkin Carriage",
     "en_desc": "Defeat Pumpkin Carriage"
   },
   {
     "id": "KUROKISHI",
+    "ru_name": "Black Vanguard Lindamea",
+    "ru_desc": "Defeat Black Vanguard Lindamea",
     "en_name": "Black Vanguard Lindamea",
     "en_desc": "Defeat Black Vanguard Lindamea"
   },
   {
     "id": "VIRUTO",
+    "ru_name": "Demonbeast Vilt",
+    "ru_desc": "Defeat Demonbeast Vilt",
     "en_name": "Demonbeast Vilt",
     "en_desc": "Defeat Demonbeast Vilt"
   },
   {
     "id": "BUMEREN",
+    "ru_name": "Town Musicians of Bremen",
+    "ru_desc": "Defeat Silent Donkey, Murderous Dog, Mesmerizin",
     "en_name": "Town Musicians of Bremen",
     "en_desc": "Defeat Silent Donkey, Murderous Dog, Mesmerizin"
   },
   {
     "id": "BANDA",
+    "ru_name": "Bandersnatch",
+    "ru_desc": "Defeat Bandersnatch",
     "en_name": "Bandersnatch",
     "en_desc": "Defeat Bandersnatch"
   },
   {
     "id": "UTAUHONE",
+    "ru_name": "Singing Bone",
+    "ru_desc": "Defeat Singing Bone",
     "en_name": "Singing Bone",
     "en_desc": "Defeat Singing Bone"
   },
   {
     "id": "JABA",
+    "ru_name": "Jabberwock",
+    "ru_desc": "Defeat Jabberwock",
     "en_name": "Jabberwock",
     "en_desc": "Defeat Jabberwock"
   },
   {
     "id": "AKAZUKIN",
+    "ru_name": "Red Hood, Poro",
+    "ru_desc": "Defeat Red Hood, Poro",
     "en_name": "Red Hood, Poro",
     "en_desc": "Defeat Red Hood, Poro"
   },
   {
     "id": "SHIRASU",
+    "ru_name": "Beloved White Dragon Shirasu",
+    "ru_desc": "Defeat Beloved White Dragon Shirasu",
     "en_name": "Beloved White Dragon Shirasu",
     "en_desc": "Defeat Beloved White Dragon Shirasu"
   },
   {
     "id": "VICTORIA",
+    "ru_name": "Demon of Desire Victoria",
+    "ru_desc": "Defeat Demon of Desire Victoria",
     "en_name": "Demon of Desire Victoria",
     "en_desc": "Defeat Demon of Desire Victoria"
   },
   {
     "id": "A_END",
+    "ru_name": "A End",
+    "ru_desc": "Complete A End",
     "en_name": "A End",
     "en_desc": "Complete A End"
   },
   {
     "id": "B_END",
+    "ru_name": "B End",
+    "ru_desc": "Complete B End",
     "en_name": "B End",
     "en_desc": "Complete B End"
   },
   {
     "id": "C_END",
+    "ru_name": "C End",
+    "ru_desc": "Complete C End",
     "en_name": "C End",
     "en_desc": "Complete C End"
   },
   {
     "id": "D_END",
+    "ru_name": "D End",
+    "ru_desc": "Complete D End",
     "en_name": "D End",
     "en_desc": "Complete D End"
   },
   {
     "id": "DOROSH_END",
+    "ru_name": "Dorothy End",
+    "ru_desc": "Complete Dorothy End",
     "en_name": "Dorothy End",
     "en_desc": "Complete Dorothy End"
   },
   {
     "id": "LEAF_END",
+    "ru_name": "Leaf End",
+    "ru_desc": "Complete Leaf End",
     "en_name": "Leaf End",
     "en_desc": "Complete Leaf End"
   },
   {
     "id": "ERUMA_END",
+    "ru_name": "Elma End",
+    "ru_desc": "Complete Elma End",
     "en_name": "Elma End",
     "en_desc": "Complete Elma End"
   },
   {
     "id": "GESU_END",
+    "ru_name": "Goose End",
+    "ru_desc": "Complete Goose End",
     "en_name": "Goose End",
     "en_desc": "Complete Goose End"
   },
   {
     "id": "JANU_END",
+    "ru_name": "Jeanne End",
+    "ru_desc": "Complete Jeanne End",
     "en_name": "Jeanne End",
     "en_desc": "Complete Jeanne End"
   },
   {
     "id": "KATARINA_END",
+    "ru_name": "Catherine End",
+    "ru_desc": "Complete Catherine End",
     "en_name": "Catherine End",
     "en_desc": "Complete Catherine End"
   },
   {
     "id": "REDHOOD_END",
+    "ru_name": "Red Hood End",
+    "ru_desc": "Complete Red Hood End",
     "en_name": "Red Hood End",
     "en_desc": "Complete Red Hood End"
   },
   {
     "id": "MIRANDA_END",
+    "ru_name": "Miranda End",
+    "ru_desc": "Complete Miranda End",
     "en_name": "Miranda End",
     "en_desc": "Complete Miranda End"
   },
   {
     "id": "ERIZABEDO_END",
+    "ru_name": "Elisabeth End",
+    "ru_desc": "Complete Elisabeth End",
     "en_name": "Elisabeth End",
     "en_desc": "Complete Elisabeth End"
   },
   {
     "id": "VIKUTORIA_END",
+    "ru_name": "Victoria End",
+    "ru_desc": "Complete Victoria End",
     "en_name": "Victoria End",
     "en_desc": "Complete Victoria End"
   },
   {
     "id": "HELKAISER",
+    "ru_name": "Undead Drake Helkaiser",
+    "ru_desc": "Defeat Undead Drake Helkaiser",
     "en_name": "Undead Drake Helkaiser",
     "en_desc": "Defeat Undead Drake Helkaiser"
   },
   {
     "id": "SHIKIJOU",
+    "ru_name": "Lust Demon Satyr",
+    "ru_desc": "Defeat Lust Demon Satyr",
     "en_name": "Lust Demon Satyr",
     "en_desc": "Defeat Lust Demon Satyr"
   },
   {
     "id": "AHIRU",
+    "ru_name": "Ugly Duckling",
+    "ru_desc": "Defeat Ugly Duckling",
     "en_name": "Ugly Duckling",
     "en_desc": "Defeat Ugly Duckling"
   },
   {
     "id": "GOUMONJOOU",
+    "ru_name": "Torture Queen Elisabeth Bathory",
+    "ru_desc": "Defeat Torture Queen Elisabeth Bathory",
     "en_name": "Torture Queen Elisabeth Bathory",
     "en_desc": "Defeat Torture Queen Elisabeth Bathory"
   },
   {
     "id": "MAMENOKI",
+    "ru_name": "The Beanstalk Jack",
+    "ru_desc": "Defeat The Beanstalk Jack",
     "en_name": "The Beanstalk Jack",
     "en_desc": "Defeat The Beanstalk Jack"
   },
   {
     "id": "NOROWASHIANI",
+    "ru_name": "Cursed Brother Hansel",
+    "ru_desc": "Defeat Cursed Brother Hansel",
     "en_name": "Cursed Brother Hansel",
     "en_desc": "Defeat Cursed Brother Hansel"
   },
   {
     "id": "NOROWASHIIMO",
+    "ru_name": "Cursed Sister Gretel",
+    "ru_desc": "Defeat Cursed Sister Gretel",
     "en_name": "Cursed Sister Gretel",
     "en_desc": "Defeat Cursed Sister Gretel"
   },
   {
     "id": "MATCHIURI",
+    "ru_name": "Little Match Girl",
+    "ru_desc": "Defeat Little Match Girl",
     "en_name": "Little Match Girl",
     "en_desc": "Defeat Little Match Girl"
   },
   {
     "id": "GOOSE",
+    "ru_name": "Golden Goose",
+    "ru_desc": "Defeat Golden Goose",
     "en_name": "Golden Goose",
     "en_desc": "Defeat Golden Goose"
   },
   {
     "id": "ARAJIN",
+    "ru_name": "Mage Aladdin",
+    "ru_desc": "Defeat Mage Aladdin",
     "en_name": "Mage Aladdin",
     "en_desc": "Defeat Mage Aladdin"
   },
   {
     "id": "PETERNPAN",
+    "ru_name": "Petern Pan",
+    "ru_desc": "Defeat Petern Pan",
     "en_name": "Petern Pan",
     "en_desc": "Defeat Petern Pan"
   },
   {
     "id": "SEIJOKATARINA",
+    "ru_name": "Saint Catherine",
+    "ru_desc": "Defeat Saint Catherine",
     "en_name": "Saint Catherine",
     "en_desc": "Defeat Saint Catherine"
   },
   {
     "id": "TOKEIWANI",
+    "ru_name": "Clock Crok",
+    "ru_desc": "Defeat Clock Crok",
     "en_name": "Clock Crok",
     "en_desc": "Defeat Clock Crok"
   },
   {
     "id": "SHINDOBATO",
+    "ru_name": "King Sinbad",
+    "ru_desc": "Defeat King Sinbad",
     "en_name": "King Sinbad",
     "en_desc": "Defeat King Sinbad"
   },
   {
     "id": "FURYU",
+    "ru_name": "Rotting Drake Helkaiser",
+    "ru_desc": "Defeat Rotting Drake Helkaiser",
     "en_name": "Rotting Drake Helkaiser",
     "en_desc": "Defeat Rotting Drake Helkaiser"
   },
   {
     "id": "SEIJUJANNU",
+    "ru_name": "Holy Beast Jeanne d'Arc",
+    "ru_desc": "Defeat Holy Beast Jeanne d'Arc",
     "en_name": "Holy Beast Jeanne d'Arc",
     "en_desc": "Defeat Holy Beast Jeanne d'Arc"
   },
   {
     "id": "HIRYUHERU",
+    "ru_name": "Drake Helkaiser",
+    "ru_desc": "Defeat Drake Helkaiser",
     "en_name": "Drake Helkaiser",
     "en_desc": "Defeat Drake Helkaiser"
   },
   {
     "id": "VAMPARE",
+    "ru_name": "Vampire",
+    "ru_desc": "Defeat Vampire",
     "en_name": "Vampire",
     "en_desc": "Defeat Vampire"
   },
   {
     "id": "ROBANOOU",
+    "ru_name": "Donkey King",
+    "ru_desc": "Defeat Donkey King",
     "en_name": "Donkey King",
     "en_desc": "Defeat Donkey King"
   },
   {
     "id": "DEMON",
+    "ru_name": "Nameless Demon",
+    "ru_desc": "Defeat Nameless Demon",
     "en_name": "Nameless Demon",
     "en_desc": "Defeat Nameless Demon"
   },
   {
     "id": "ITENDEDTHESTORY",
+    "ru_name": "IT ENDED THE STORY",
+    "ru_desc": "Defeat ？？？",
     "en_name": "IT ENDED THE STORY",
     "en_desc": "Defeat ？？？"
   }
