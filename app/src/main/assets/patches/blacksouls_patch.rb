@@ -12,7 +12,7 @@ module BsPort
     "Z","[","]","^","_","z","{","}","|","~",
     "0","1","2","3","4","!","#","$","%","&",
     "5","6","7","8","9","(",")","*","+","-",
-    "/","=","@","<",">",":"," "," ","Page","OK"
+    "/","=","@","<",">",":"," "," ","RU","OK"
   ]
   BS_EN2 = [
     "А","Б","В","Г","Д","а","б","в","г","д",
@@ -23,7 +23,7 @@ module BsPort
     "Ш","Щ","Ъ","Ы","Ь","ш","щ","ъ","ы","ь",
     "Э","Ю","Я",".",",","э","ю","я","!","?",
     "0","1","2","3","4","5","6","7","8","9",
-    "-","_","(",")","'",":"," "," ","Page","OK"
+    "-","_","(",")","'",":"," "," ","EN","OK"
   ]
   @last_wide = nil
   @hooked = false
@@ -31,6 +31,8 @@ module BsPort
   @unlocked = {}
   @maps_visited = {}
   @was_in_battle = false
+
+  def self.input_window_class; @input_window_class; end
 
   def self.load_state
     @unlocked = {}
@@ -59,28 +61,163 @@ module BsPort
     @hooked = true
     load_state
 
-    # Собственная таблица ввода: 1-я стр. чистая латиница, 2-я стр. кириллица
-    if defined?(Window_NameInput)
-      Window_NameInput.class_eval do
-        def table
-          return [BsPort::BS_EN1, BsPort::BS_EN2]
+    # Полная замена кастомного окна ввода (убираем Hiragana/Katakana и HS/FS)
+    if defined?(Scene_Name) && defined?(Window_Selectable) && defined?(Window_NameEdit)
+      @input_window_class = Class.new(Window_Selectable) do
+        def initialize(edit_window)
+          x = edit_window.x
+          y = edit_window.y + edit_window.height + 8
+          w = edit_window.width
+          h = fitting_height(9)
+          super(x, y, w, h)
+          @edit_window = edit_window
+          @page = 0
+          @index = 0
+          refresh
+          update_cursor
+          activate
         end
+
+        def table
+          [BsPort::BS_EN1, BsPort::BS_EN2]
+        end
+
+        def character
+          @index < 88 ? table[@page][@index] : ""
+        end
+
         def is_page_change?
           @index == 88
         end
+
         def is_ok?
           @index == 89
         end
-      end
-    end
 
-    # Ачивка за имя только при реальном подтверждении на экране ввода
-    if defined?(Scene_Name)
+        def item_rect(index)
+          col = index % 10
+          row = index / 10
+          gap = 12
+          cw = (contents.width - gap) / 10
+          x = col * cw + (col >= 5 ? gap : 0)
+          Rect.new(x, row * line_height, cw, line_height)
+        end
+
+        def refresh
+          contents.clear
+          change_color(normal_color)
+          90.times { |i| draw_text(item_rect(i), table[@page][i], 1) }
+        end
+
+        def update_cursor
+          cursor_rect.set(item_rect(@index))
+        end
+
+        def cursor_movable?
+          active
+        end
+
+        def cursor_down(wrap)
+          @index = (@index + 10) % 90 if @index < 80 || wrap
+        end
+
+        def cursor_up(wrap)
+          @index = (@index + 80) % 90 if @index >= 10 || wrap
+        end
+
+        def cursor_right(wrap)
+          if @index % 10 < 9
+            @index += 1
+          elsif wrap
+            @index -= 9
+          end
+        end
+
+        def cursor_left(wrap)
+          if @index % 10 > 0
+            @index -= 1
+          elsif wrap
+            @index += 9
+          end
+        end
+
+        def cursor_pagedown
+          @page = (@page + 1) % table.size
+          refresh
+        end
+
+        def cursor_pageup
+          @page = (@page + table.size - 1) % table.size
+          refresh
+        end
+
+        def process_cursor_move
+          last_page = @page
+          super
+          update_cursor
+          Sound.play_cursor if @page != last_page
+        end
+
+        def process_handling
+          return unless open? && active
+          process_jump if Input.trigger?(:A)
+          process_back if Input.repeat?(:B)
+          process_ok if Input.trigger?(:C)
+        end
+
+        def process_jump
+          if @index != 89
+            @index = 89
+            Sound.play_cursor
+          end
+        end
+
+        def process_back
+          Sound.play_cancel if @edit_window.back
+        end
+
+        def process_ok
+          if !character.empty?
+            if @edit_window.add(character)
+              Sound.play_ok
+            else
+              Sound.play_buzzer
+            end
+          elsif is_page_change?
+            Sound.play_ok
+            cursor_pagedown
+          elsif is_ok?
+            if @edit_window.name.empty?
+              if @edit_window.restore_default
+                Sound.play_ok
+              else
+                Sound.play_buzzer
+              end
+            else
+              Sound.play_ok
+              call_ok_handler
+            end
+          end
+        end
+      end
+
       Scene_Name.class_eval do
-        alias_method :__bs_on_input_ok, :on_input_ok unless method_defined?(:__bs_on_input_ok)
+        def start
+          super
+          @actor = $game_actors[@actor_id]
+          @edit_window = Window_NameEdit.new(@actor, @max_char)
+          @input_window = BsPort.input_window_class.new(@edit_window)
+          @input_window.set_handler(:ok, method(:on_input_ok))
+        end
+
+        def update
+          super
+        end
+
         def on_input_ok
+          @actor.name = @edit_window.name
           BsPort.unlock("name_chosen")
-          __bs_on_input_ok
+          return_scene
         end
       end
     end
