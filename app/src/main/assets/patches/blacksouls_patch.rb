@@ -381,42 +381,48 @@ class << Graphics
   end
 end
 
-# Фикс квадратиков (□) вместо японских скобок и символов (【】, 《》, 個, × и т.д.)
+# Фикс квадратиков (□) — замена всех неподдерживаемых шрифтом символов на базовый ASCII
 module BsPort
+  UNKNOWN_LOG = File.join(File.dirname(__FILE__), "bs_unknown_chars.txt")
+  @logged_chars = {}
+
   def self.clean_text(s)
     return s unless s.is_a?(String)
     return s if s.ascii_only?
-    if s.match?(/[【】《》〈〉〔〕≪≫「」『』個×✕✖・　～〜：！？（）［］＋－…—―♪♥♡★☆◆◇■□●○▲▼]/)
-      s.gsub("【", "[")
-       .gsub("】", "]")
-       .gsub(/[《≪]/, "«")
-       .gsub(/[》≫]/, "»")
-       .gsub("〈", "<")
-       .gsub("〉", ">")
-       .gsub("〔", "[")
-       .gsub("〕", "]")
-       .gsub(/[「『]/, """)
-       .gsub(/[」』]/, """)
-       .gsub("個", " шт.")
-       .gsub(/[×✕✖]/, "x")
-       .gsub("　", " ")
-       .gsub("・", "·")
-       .gsub(/[～〜]/, "~")
-       .gsub("：", ":")
-       .gsub("！", "!")
-       .gsub("？", "?")
-       .gsub("（", "(")
-       .gsub("）", ")")
-       .gsub("［", "[")
-       .gsub("］", "]")
-       .gsub("＋", "+")
-       .gsub(/[－—―]/, "-")
-       .gsub("…", "...")
-       .gsub(/[♪♥♡★☆]/, "*")
-       .gsub(/[◆◇■□●○▲▼]/, "-")
-    else
-      s
+    out = s.dup
+    out.gsub!(/[【〔［]/, "[")
+    out.gsub!(/[】〕］]/, "]")
+    out.gsub!(/[《≪〈]/, "<")
+    out.gsub!(/[》≫〉]/, ">")
+    out.gsub!(/[「『«]/, """)
+    out.gsub!(/[」』»]/, """)
+    out.gsub!(/[×✕✖╳]/, "x")
+    out.gsub!(/[個本枚冊回体]/, "")
+    out.gsub!(/[　 ]/, " ")
+    out.gsub!(/[・•·]/, "-")
+    out.gsub!(/[～〜]/, "~")
+    out.gsub!(/[：]/, ":")
+    out.gsub!(/[！]/, "!")
+    out.gsub!(/[？]/, "?")
+    out.gsub!(/[（]/, "(")
+    out.gsub!(/[）]/, ")")
+    out.gsub!(/[＋]/, "+")
+    out.gsub!(/[－—―–]/, "-")
+    out.gsub!(/[…]/, "...")
+    out.gsub!(/[№]/, "#")
+    out.gsub!(/[♪♥♡★☆◆◇■□●○▲▼※]/, "*")
+    out.gsub!(/[→⇒]/, "->")
+    out.gsub!(/[←⇐]/, "<-")
+    # Логируем и убираем любые оставшиеся иероглифы/спецсимволы (не ASCII и не кириллица)
+    out.gsub!(/[^\x00-\x7F\u0400-\u04FF]/) do |ch|
+      code = ch.ord
+      unless @logged_chars[code]
+        @logged_chars[code] = true
+        File.open(UNKNOWN_LOG, "a") { |f| f.puts(format("U+%04X %s", code, ch)) } rescue nil
+      end
+      ""
     end
+    out
   end
 end
 

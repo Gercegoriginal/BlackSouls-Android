@@ -2,7 +2,6 @@ package com.hatkid.mkxpz.launcher;
 
 import android.app.Activity;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
@@ -11,6 +10,7 @@ import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -20,18 +20,15 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import com.hatkid.mkxpz.AppPaths;
 import com.hatkid.mkxpz.MainActivity;
-import com.hatkid.mkxpz.Prefs;
 import com.hatkid.mkxpz.Storage;
 import com.hatkid.mkxpz.ui.BsDialogs;
+import com.hatkid.mkxpz.ui.BsPrefs;
 
-import java.io.File;
-import java.io.FileOutputStream;
 import java.util.List;
 
 /**
- * Material Design 3 launcher hub for the Black Souls Android port by Gerceg (RU / EN).
+ * Material Design 3 launcher hub for Black Souls (RU / EN) with cross-process BsPrefs and press animations.
  */
 public class BsHubActivity extends Activity
 {
@@ -72,11 +69,6 @@ public class BsHubActivity extends Activity
         refreshState();
     }
 
-    private boolean isEn()
-    {
-        return "en".equals(getSharedPreferences("bs_port_prefs", MODE_PRIVATE).getString("lang", "ru"));
-    }
-
     private void styleWindow()
     {
         Window w = getWindow();
@@ -91,6 +83,18 @@ public class BsHubActivity extends Activity
         return Math.round(v * getResources().getDisplayMetrics().density);
     }
 
+    private void attachPressAnim(View v)
+    {
+        v.setOnTouchListener((view, ev) -> {
+            int a = ev.getActionMasked();
+            if (a == MotionEvent.ACTION_DOWN)
+                view.animate().scaleX(0.96f).scaleY(0.96f).setDuration(80).start();
+            else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL)
+                view.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
+            return false;
+        });
+    }
+
     private Drawable surfaceDrawable(int fillColor, int strokeColor, int radiusDp, boolean ripple)
     {
         GradientDrawable bg = new GradientDrawable();
@@ -99,7 +103,7 @@ public class BsHubActivity extends Activity
         if (strokeColor != 0)
             bg.setStroke(Math.max(1, dp(1)), strokeColor);
         if (ripple && Build.VERSION.SDK_INT >= 21) {
-            int rColor = (fillColor == MILK_PRIMARY) ? 0x33141414 : 0x26DDD8CE;
+            int rColor = (fillColor == MILK_PRIMARY) ? 0x33141414 : 0x2ADDD8CE;
             return new RippleDrawable(ColorStateList.valueOf(rColor), bg, null);
         }
         return bg;
@@ -122,14 +126,13 @@ public class BsHubActivity extends Activity
         box.setBackground(surfaceDrawable(BG_CARD, STROKE_SUBTLE, radiusDp, false));
         int p = dp(20);
         box.setPadding(p, p, p, p);
-        if (Build.VERSION.SDK_INT >= 21)
-            box.setElevation(dp(2));
+        if (Build.VERSION.SDK_INT >= 21) box.setElevation(dp(2));
         return box;
     }
 
     private void buildUi()
     {
-        boolean en = isEn();
+        boolean en = BsPrefs.isEn(this);
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(BG_SURFACE);
         scroll.setFillViewport(true);
@@ -185,6 +188,7 @@ public class BsHubActivity extends Activity
         mPlayBtn.setGravity(Gravity.CENTER);
         mPlayBtn.setBackground(surfaceDrawable(MILK_PRIMARY, 0, 28, true));
         mPlayBtn.setClickable(true);
+        attachPressAnim(mPlayBtn);
         mPlayBtn.setOnClickListener(v -> launchGame());
         if (Build.VERSION.SDK_INT >= 21) {
             mPlayBtn.setLetterSpacing(0.05f);
@@ -208,11 +212,9 @@ public class BsHubActivity extends Activity
 
         mAspectBadge = addSettingRow(settings,
             en ? "Screen Ratio" : "Формат экрана",
-            en ? "16:10 balanced, 4:3 original or Fullscreen" : "16:10 умеренный, 4:3 оригинал или Полный",
+            en ? "Balanced 16:10 or Original 4:3" : "Умеренный 16:10 или Оригинал 4:3",
             () -> {
-                SharedPreferences sp = getSharedPreferences("bs_port_prefs", MODE_PRIVATE);
-                int next = (sp.getInt("aspect_mode", 0) + 1) % 3;
-                sp.edit().putInt("aspect_mode", next).apply();
+                BsPrefs.setModerateAspect(this, !BsPrefs.isModerateAspect(this));
                 refreshState();
             });
         addDivider(settings);
@@ -221,9 +223,7 @@ public class BsHubActivity extends Activity
             en ? "Touch Controls" : "Сенсорное управление",
             en ? "Movable joystick or 4-way D-pad" : "Свободный стик или раздельная крестовина",
             () -> {
-                SharedPreferences sp = getSharedPreferences("bs_port_prefs", MODE_PRIVATE);
-                boolean next = !sp.getBoolean("stick_mode", true);
-                sp.edit().putBoolean("stick_mode", next).apply();
+                BsPrefs.setStickMode(this, !BsPrefs.isStickMode(this));
                 refreshState();
             });
         addDivider(settings);
@@ -232,21 +232,20 @@ public class BsHubActivity extends Activity
             en ? "FPS Counter" : "Счётчик FPS",
             en ? "Show frame rate in the corner" : "Показывать частоту кадров в углу экрана",
             () -> {
-                boolean next = !Prefs.get(this).getBoolean("show_fps", false);
-                Prefs.get(this).edit().putBoolean("show_fps", next).apply();
+                BsPrefs.setShowFps(this, !BsPrefs.isShowFps(this));
                 refreshState();
             });
         addDivider(settings);
 
         mLangBadge = addSettingRow(settings,
             en ? "Language" : "Язык интерфейса",
-            en ? "Launcher, menu, buttons and achievements" : "Лаунчер, меню, кнопки и достижения",
+            en ? "Hub, in-game menu, buttons and achievements" : "Хаб, верхнее меню, кнопки и достижения",
             () -> {
-                SharedPreferences sp = getSharedPreferences("bs_port_prefs", MODE_PRIVATE);
-                boolean nextEn = !isEn();
-                sp.edit().putString("lang", nextEn ? "en" : "ru").putBoolean("ru_buttons", !nextEn).apply();
-                buildUi();
-                refreshState();
+                BsPrefs.setEn(this, !BsPrefs.isEn(this));
+                root.postDelayed(() -> {
+                    buildUi();
+                    refreshState();
+                }, 130);
             });
 
         root.addView(settings, setLp);
@@ -255,6 +254,7 @@ public class BsHubActivity extends Activity
         LinearLayout ach = card(24);
         ach.setBackground(surfaceDrawable(BG_CARD, STROKE_SUBTLE, 24, true));
         ach.setClickable(true);
+        attachPressAnim(ach);
         ach.setOnClickListener(v -> showAchievementsInfo());
         LinearLayout.LayoutParams achLp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -316,6 +316,7 @@ public class BsHubActivity extends Activity
         btn.setGravity(Gravity.CENTER);
         btn.setBackground(surfaceDrawable(BG_TONAL, STROKE_SUBTLE, 24, true));
         btn.setClickable(true);
+        attachPressAnim(btn);
         btn.setOnClickListener(l);
         return btn;
     }
@@ -325,9 +326,10 @@ public class BsHubActivity extends Activity
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(4), dp(10), dp(4), dp(10));
+        row.setPadding(dp(8), dp(10), dp(8), dp(10));
         row.setBackground(surfaceDrawable(0x00000000, 0, 14, true));
         row.setClickable(true);
+        attachPressAnim(row);
         row.setOnClickListener(v -> onClick.run());
 
         LinearLayout col = new LinearLayout(this);
@@ -361,7 +363,7 @@ public class BsHubActivity extends Activity
 
     private void refreshState()
     {
-        boolean en = isEn();
+        boolean en = BsPrefs.isEn(this);
         List<GameInfo> games = GameLibrary.scan(this, true);
         mGame = null;
         for (GameInfo g : games) {
@@ -380,12 +382,11 @@ public class BsHubActivity extends Activity
             mPlayBtn.setText(en ? "SELECT GAME" : "ВЫБРАТЬ ИГРУ");
         }
 
-        SharedPreferences sp = getSharedPreferences("bs_port_prefs", MODE_PRIVATE);
-        int mode = sp.getInt("aspect_mode", 0);
-        boolean stick = sp.getBoolean("stick_mode", true);
-        boolean fps = Prefs.get(this).getBoolean("show_fps", false);
+        boolean mod = BsPrefs.isModerateAspect(this);
+        boolean stick = BsPrefs.isStickMode(this);
+        boolean fps = BsPrefs.isShowFps(this);
 
-        mAspectBadge.setText(mode == 0 ? "16:10" : mode == 1 ? "4:3" : (en ? "Full" : "Полн."));
+        mAspectBadge.setText(mod ? "16:10" : "4:3");
         mControlBadge.setText(en ? (stick ? "Stick" : "D-Pad") : (stick ? "Стик" : "Крест"));
         mFpsBadge.setText(en ? (fps ? "On" : "Off") : (fps ? "Вкл" : "Выкл"));
         mFpsBadge.setBackground(surfaceDrawable(fps ? MILK_PRIMARY : BG_TONAL, STROKE_SUBTLE, 100, false));
@@ -428,7 +429,7 @@ public class BsHubActivity extends Activity
 
     private void showAchievementsInfo()
     {
-        boolean en = isEn();
+        boolean en = BsPrefs.isEn(this);
         BsDialogs.showAchievements(this, () -> {
             refreshState();
             Toast.makeText(this, en ? "Achievements reset" : "Прогресс достижений сброшен", Toast.LENGTH_SHORT).show();
@@ -437,13 +438,13 @@ public class BsHubActivity extends Activity
 
     private void showAboutDialog()
     {
-        boolean en = isEn();
+        boolean en = BsPrefs.isEn(this);
         BsDialogs.showMessage(
             this,
             "Black Souls — Android Port",
             en
-                ? "Port developed by: Gerceg\n\nEngine base: mkxp-z\n\n• Top dark Material 3 menu\n• Movable joystick & 4-way D-pad\n• Balanced 16:10 / 4:3 / Fullscreen\n• English & Russian name input\n• 65 offline achievements with popups"
-                : "Порт разработал: Gerceg\n\nОснова: движок mkxp-z\n\n• Верхнее тёмное Material 3 меню\n• Подвижный стик и раздельная крестовина\n• Экран 16:10 / 4:3 / Полный на лету\n• Английский и русский ввод имени\n• 65 офлайн-достижений со всплывающими уведомлениями",
+                ? "Port developed by: Gerceg\n\nEngine base: mkxp-z\n\n• Top dark Material 3 menu\n• Movable joystick & 4-way D-pad\n• Balanced 16:10 / Original 4:3 screen\n• English & Russian name input\n• 65 offline achievements with popups"
+                : "Порт разработал: Gerceg\n\nОснова: движок mkxp-z\n\n• Верхнее тёмное Material 3 меню\n• Подвижный стик и раздельная крестовина\n• Экран 16:10 (Умеренный) и 4:3 (Оригинал)\n• Английский и русский ввод имени\n• 65 офлайн-достижений со всплывающими уведомлениями",
             en ? "Close" : "Закрыть"
         );
     }

@@ -1,0 +1,327 @@
+[
+  {
+    "id": "HIENA",
+    "en_name": "Hyena of Hunger",
+    "en_desc": "Defeat Hyena of Hunger"
+  },
+  {
+    "id": "HENZERU",
+    "en_name": "Hansel and Gretel",
+    "en_desc": "Defeat Hansel and Gretel"
+  },
+  {
+    "id": "HAMERUN",
+    "en_name": "Pied Piper of Elixir",
+    "en_desc": "Defeat Pied Piper of Elixir"
+  },
+  {
+    "id": "HADAKA",
+    "en_name": "Iron King",
+    "en_desc": "Defeat Iron King"
+  },
+  {
+    "id": "YROIKISHI",
+    "en_name": "Knight in Armor",
+    "en_desc": "Defeat Knight in Armor"
+  },
+  {
+    "id": "ADAMU",
+    "en_name": "Beauty and the Beast",
+    "en_desc": "Defeat Beast Adam, La Belle"
+  },
+  {
+    "id": "TAIYOUNOKISHI",
+    "en_name": "Knight of the Sun Apollo, Knight of the Wind Boreas",
+    "en_desc": "Defeat Knight of the Sun Apollo, Knight of the Wind Boreas"
+  },
+  {
+    "id": "SHINDERERA",
+    "en_name": "Ash-clad Princess Cinderella",
+    "en_desc": "Defeat Ash-clad Princess Cinderella"
+  },
+  {
+    "id": "KURAKEN",
+    "en_name": "Trashlord Kraken",
+    "en_desc": "Defeat Trashlord Kraken"
+  },
+  {
+    "id": "RIRITH",
+    "en_name": "Divine Mistake Lilith",
+    "en_desc": "Defeat Divine Mistake Lilith"
+  },
+  {
+    "id": "BEHIMOS",
+    "en_name": "Monster Behemoth",
+    "en_desc": "Defeat Monster Behemoth"
+  },
+  {
+    "id": "PATORASH",
+    "en_name": "Devourer Patrasche",
+    "en_desc": "Defeat Devourer Patrasche"
+  },
+  {
+    "id": "KANSHISHA",
+    "en_name": "One Who Observes",
+    "en_desc": "Defeat One Who Observes"
+  },
+  {
+    "id": "BAFO",
+    "en_name": "Black Judge Baphomet",
+    "en_desc": "Defeat Black Judge Baphomet"
+  },
+  {
+    "id": "KOKURYU",
+    "en_name": "Black Drake Caramille",
+    "en_desc": "Defeat Black Drake Caramille"
+  },
+  {
+    "id": "KAERU",
+    "en_name": "Princess Frog",
+    "en_desc": "Defeat Princess Frog"
+  },
+  {
+    "id": "NINGYO",
+    "en_name": "Little Mermaid",
+    "en_desc": "Defeat Little Mermaid"
+  },
+  {
+    "id": "HANCE",
+    "en_name": "Iron Hans",
+    "en_desc": "Defeat Iron Hans"
+  },
+  {
+    "id": "SHIRAYUKI",
+    "en_name": "Snow White",
+    "en_desc": "Defeat Snow White"
+  },
+  {
+    "id": "RAPUN",
+    "en_name": "Rapunzel",
+    "en_desc": "Defeat Rapunzel"
+  },
+  {
+    "id": "MAKINOBASHA",
+    "en_name": "Pumpkin Carriage",
+    "en_desc": "Defeat Pumpkin Carriage"
+  },
+  {
+    "id": "KUROKISHI",
+    "en_name": "Black Vanguard Lindamea",
+    "en_desc": "Defeat Black Vanguard Lindamea"
+  },
+  {
+    "id": "VIRUTO",
+    "en_name": "Demonbeast Vilt",
+    "en_desc": "Defeat Demonbeast Vilt"
+  },
+  {
+    "id": "BUMEREN",
+    "en_name": "Town Musicians of Bremen",
+    "en_desc": "Defeat Silent Donkey, Murderous Dog, Mesmerizin"
+  },
+  {
+    "id": "BANDA",
+    "en_name": "Bandersnatch",
+    "en_desc": "Defeat Bandersnatch"
+  },
+  {
+    "id": "UTAUHONE",
+    "en_name": "Singing Bone",
+    "en_desc": "Defeat Singing Bone"
+  },
+  {
+    "id": "JABA",
+    "en_name": "Jabberwock",
+    "en_desc": "Defeat Jabberwock"
+  },
+  {
+    "id": "AKAZUKIN",
+    "en_name": "Red Hood, Poro",
+    "en_desc": "Defeat Red Hood, Poro"
+  },
+  {
+    "id": "SHIRASU",
+    "en_name": "Beloved White Dragon Shirasu",
+    "en_desc": "Defeat Beloved White Dragon Shirasu"
+  },
+  {
+    "id": "VICTORIA",
+    "en_name": "Demon of Desire Victoria",
+    "en_desc": "Defeat Demon of Desire Victoria"
+  },
+  {
+    "id": "A_END",
+    "en_name": "A End",
+    "en_desc": "Complete A End"
+  },
+  {
+    "id": "B_END",
+    "en_name": "B End",
+    "en_desc": "Complete B End"
+  },
+  {
+    "id": "C_END",
+    "en_name": "C End",
+    "en_desc": "Complete C End"
+  },
+  {
+    "id": "D_END",
+    "en_name": "D End",
+    "en_desc": "Complete D End"
+  },
+  {
+    "id": "DOROSH_END",
+    "en_name": "Dorothy End",
+    "en_desc": "Complete Dorothy End"
+  },
+  {
+    "id": "LEAF_END",
+    "en_name": "Leaf End",
+    "en_desc": "Complete Leaf End"
+  },
+  {
+    "id": "ERUMA_END",
+    "en_name": "Elma End",
+    "en_desc": "Complete Elma End"
+  },
+  {
+    "id": "GESU_END",
+    "en_name": "Goose End",
+    "en_desc": "Complete Goose End"
+  },
+  {
+    "id": "JANU_END",
+    "en_name": "Jeanne End",
+    "en_desc": "Complete Jeanne End"
+  },
+  {
+    "id": "KATARINA_END",
+    "en_name": "Catherine End",
+    "en_desc": "Complete Catherine End"
+  },
+  {
+    "id": "REDHOOD_END",
+    "en_name": "Red Hood End",
+    "en_desc": "Complete Red Hood End"
+  },
+  {
+    "id": "MIRANDA_END",
+    "en_name": "Miranda End",
+    "en_desc": "Complete Miranda End"
+  },
+  {
+    "id": "ERIZABEDO_END",
+    "en_name": "Elisabeth End",
+    "en_desc": "Complete Elisabeth End"
+  },
+  {
+    "id": "VIKUTORIA_END",
+    "en_name": "Victoria End",
+    "en_desc": "Complete Victoria End"
+  },
+  {
+    "id": "HELKAISER",
+    "en_name": "Undead Drake Helkaiser",
+    "en_desc": "Defeat Undead Drake Helkaiser"
+  },
+  {
+    "id": "SHIKIJOU",
+    "en_name": "Lust Demon Satyr",
+    "en_desc": "Defeat Lust Demon Satyr"
+  },
+  {
+    "id": "AHIRU",
+    "en_name": "Ugly Duckling",
+    "en_desc": "Defeat Ugly Duckling"
+  },
+  {
+    "id": "GOUMONJOOU",
+    "en_name": "Torture Queen Elisabeth Bathory",
+    "en_desc": "Defeat Torture Queen Elisabeth Bathory"
+  },
+  {
+    "id": "MAMENOKI",
+    "en_name": "The Beanstalk Jack",
+    "en_desc": "Defeat The Beanstalk Jack"
+  },
+  {
+    "id": "NOROWASHIANI",
+    "en_name": "Cursed Brother Hansel",
+    "en_desc": "Defeat Cursed Brother Hansel"
+  },
+  {
+    "id": "NOROWASHIIMO",
+    "en_name": "Cursed Sister Gretel",
+    "en_desc": "Defeat Cursed Sister Gretel"
+  },
+  {
+    "id": "MATCHIURI",
+    "en_name": "Little Match Girl",
+    "en_desc": "Defeat Little Match Girl"
+  },
+  {
+    "id": "GOOSE",
+    "en_name": "Golden Goose",
+    "en_desc": "Defeat Golden Goose"
+  },
+  {
+    "id": "ARAJIN",
+    "en_name": "Mage Aladdin",
+    "en_desc": "Defeat Mage Aladdin"
+  },
+  {
+    "id": "PETERNPAN",
+    "en_name": "Petern Pan",
+    "en_desc": "Defeat Petern Pan"
+  },
+  {
+    "id": "SEIJOKATARINA",
+    "en_name": "Saint Catherine",
+    "en_desc": "Defeat Saint Catherine"
+  },
+  {
+    "id": "TOKEIWANI",
+    "en_name": "Clock Crok",
+    "en_desc": "Defeat Clock Crok"
+  },
+  {
+    "id": "SHINDOBATO",
+    "en_name": "King Sinbad",
+    "en_desc": "Defeat King Sinbad"
+  },
+  {
+    "id": "FURYU",
+    "en_name": "Rotting Drake Helkaiser",
+    "en_desc": "Defeat Rotting Drake Helkaiser"
+  },
+  {
+    "id": "SEIJUJANNU",
+    "en_name": "Holy Beast Jeanne d'Arc",
+    "en_desc": "Defeat Holy Beast Jeanne d'Arc"
+  },
+  {
+    "id": "HIRYUHERU",
+    "en_name": "Drake Helkaiser",
+    "en_desc": "Defeat Drake Helkaiser"
+  },
+  {
+    "id": "VAMPARE",
+    "en_name": "Vampire",
+    "en_desc": "Defeat Vampire"
+  },
+  {
+    "id": "ROBANOOU",
+    "en_name": "Donkey King",
+    "en_desc": "Defeat Donkey King"
+  },
+  {
+    "id": "DEMON",
+    "en_name": "Nameless Demon",
+    "en_desc": "Defeat Nameless Demon"
+  },
+  {
+    "id": "ITENDEDTHESTORY",
+    "en_name": "IT ENDED THE STORY",
+    "en_desc": "Defeat ？？？"
+  }
+]

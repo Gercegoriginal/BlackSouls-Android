@@ -415,7 +415,7 @@ public class MainActivity extends SDLActivity
 
     private void buildOverlay()
     {
-        sShowFps = Prefs.get(this).getBoolean("show_fps", false);
+        sShowFps = com.hatkid.mkxpz.ui.BsPrefs.isShowFps(this);
         mFpsView = new android.widget.TextView(this);
         mFpsView.setTextColor(0xFFDDD8CE);
         mFpsView.setTextSize(11);
@@ -473,7 +473,7 @@ public class MainActivity extends SDLActivity
 
     private boolean isEn()
     {
-        return "en".equals(getSharedPreferences("bs_port_prefs", MODE_PRIVATE).getString("lang", "ru"));
+        return com.hatkid.mkxpz.ui.BsPrefs.isEn(this);
     }
 
     private void applySurfaceAspect()
@@ -483,17 +483,14 @@ public class MainActivity extends SDLActivity
             int sw = mLayout.getWidth();
             int sh = mLayout.getHeight();
             if (sw <= 0 || sh <= 0) return;
-            int mode = getSharedPreferences("bs_port_prefs", MODE_PRIVATE).getInt("aspect_mode", 0);
-            int targetW = sw;
-            if (mode == 0) {
-                targetW = Math.min(sw, Math.round(sh * 1.60f)); // 16:10 умеренный
-            } else if (mode == 1) {
-                targetW = Math.min(sw, Math.round(sh * (544f / 416f))); // 4:3 оригинал
-            }
-            RelativeLayout.LayoutParams slp = new RelativeLayout.LayoutParams(
-                targetW, ViewGroup.LayoutParams.MATCH_PARENT);
+            boolean moderate = com.hatkid.mkxpz.ui.BsPrefs.isModerateAspect(this);
+            int targetW = moderate
+                ? Math.min(sw, Math.round(sh * 1.60f))        // Умеренный 16:10
+                : Math.min(sw, Math.round(sh * (544f / 416f))); // Оригинал 4:3
+            RelativeLayout.LayoutParams slp = new RelativeLayout.LayoutParams(targetW, sh);
             slp.addRule(RelativeLayout.CENTER_IN_PARENT);
             mSurface.setLayoutParams(slp);
+            try { mSurface.getHolder().setFixedSize(targetW, sh); } catch (Exception ignored) {}
             mSurface.requestLayout();
             mLayout.requestLayout();
             writeWideFlag(true);
@@ -518,75 +515,83 @@ public class MainActivity extends SDLActivity
     public void rebuildDrawer()
     {
         boolean en = isEn();
-        android.content.SharedPreferences sp = getSharedPreferences("bs_port_prefs", MODE_PRIVATE);
-        int mode = sp.getInt("aspect_mode", 0);
-        boolean ruBtns = sp.getBoolean("ru_buttons", false);
+        boolean moderate = com.hatkid.mkxpz.ui.BsPrefs.isModerateAspect(this);
+        boolean ruBtns = com.hatkid.mkxpz.ui.BsPrefs.isRuButtons(this);
 
         mDrawer.clearItems();
         mDrawer.addHeader("Black Souls", en ? "Android Port by Gerceg" : "Порт разработал: Gerceg");
+
+        // Раздел 1: Игра
+        mDrawer.addSection(en ? "Game" : "Игра");
         mDrawer.addItem(R.drawable.ic_play, en ? "Resume" : "Продолжить игру", () -> {});
+        int achCount = countUnlockedAchievements();
+        mDrawer.addItem(R.drawable.ic_info,
+            (en ? "Achievements (" : "Достижения (") + achCount + " / 65)", this::showAchievementsDialog);
+
+        // Раздел 2: Управление (переключатели НЕ закрывают меню)
+        mDrawer.addSection(en ? "Controls" : "Управление");
         if (mTouch != null)
-            mDrawer.addItem(R.drawable.ic_gamepad,
-                en ? (mTouch.isStickMode() ? "Controls: Stick" : "Controls: D-Pad")
-                   : (mTouch.isStickMode() ? "Управление: Стик" : "Управление: Крестовина"), () -> {
-                mTouch.setStickMode(!mTouch.isStickMode());
+            mDrawer.addToggleItem(R.drawable.ic_gamepad,
+                en ? "Control Type" : "Тип управления",
+                en ? (mTouch.isStickMode() ? "Stick" : "D-Pad") : (mTouch.isStickMode() ? "Стик" : "Крест"),
+                true, () -> {
+                    mTouch.setStickMode(!mTouch.isStickMode());
+                    rebuildDrawer();
+                });
+        mDrawer.addToggleItem(R.drawable.ic_gamepad,
+            en ? "Button Labels" : "Подписи кнопок",
+            ruBtns ? (en ? "RU" : "РУС") : (en ? "EN" : "ENG"),
+            true, () -> {
+                com.hatkid.mkxpz.ui.BsPrefs.setRuButtons(this, !ruBtns);
+                if (mTouch != null) mTouch.invalidate();
                 rebuildDrawer();
             });
-        mDrawer.addItem(R.drawable.ic_gamepad,
-            en ? (ruBtns ? "Button Labels: RU" : "Button Labels: EN")
-               : (ruBtns ? "Подписи кнопок: РУС" : "Подписи кнопок: ENG"), () -> {
-            sp.edit().putBoolean("ru_buttons", !ruBtns).apply();
-            if (mTouch != null) mTouch.invalidate();
-            rebuildDrawer();
-        });
-        mDrawer.addItem(R.drawable.ic_gamepad,
-            en ? (mGamepadWanted ? "Hide Controls" : "Show Controls")
-               : (mGamepadWanted ? "Скрыть кнопки" : "Показать кнопки"), () -> {
-            mGamepadWanted = !mGamepadWanted;
-            Prefs.setShowGamepad(this, mGamepadWanted);
-            if (mTouch != null)
-                mTouch.setVisibility(mGamepadWanted ? android.view.View.VISIBLE : android.view.View.GONE);
-            rebuildDrawer();
-        });
-        mDrawer.addItem(R.drawable.ic_gamepad, en ? "Edit Controls" : "Редактор кнопок", () -> {
+        mDrawer.addToggleItem(R.drawable.ic_gamepad,
+            en ? "On-Screen Buttons" : "Кнопки на экране",
+            en ? (mGamepadWanted ? "On" : "Off") : (mGamepadWanted ? "Вкл" : "Выкл"),
+            mGamepadWanted, () -> {
+                mGamepadWanted = !mGamepadWanted;
+                Prefs.setShowGamepad(this, mGamepadWanted);
+                if (mTouch != null)
+                    mTouch.setVisibility(mGamepadWanted ? android.view.View.VISIBLE : android.view.View.GONE);
+                rebuildDrawer();
+            });
+        mDrawer.addItem(R.drawable.ic_gamepad, en ? "Edit Layout" : "Редактор кнопок", () -> {
             if (mTouch == null) return;
             if (mMenuButton != null) mMenuButton.setVisibility(android.view.View.GONE);
             mTouch.startEditor();
         });
 
-        String aspectLabel;
-        if (mode == 0) aspectLabel = en ? "Screen: 16:10 (Balanced)" : "Экран: 16:10 (Умеренный)";
-        else if (mode == 1) aspectLabel = en ? "Screen: 4:3 (Original)" : "Экран: 4:3 (Оригинал)";
-        else aspectLabel = en ? "Screen: Fullscreen" : "Экран: Полный экран";
-
-        mDrawer.addItem(R.drawable.ic_info, aspectLabel, () -> {
-            int next = (mode + 1) % 3;
-            sp.edit().putInt("aspect_mode", next).apply();
-            applySurfaceAspect();
-            rebuildDrawer();
-        });
-
-        int achCount = countUnlockedAchievements();
-        mDrawer.addItem(R.drawable.ic_info,
-            (en ? "Achievements (" : "Достижения (") + achCount + " / 65)", this::showAchievementsDialog);
-
-        mDrawer.addSection(en ? "Settings" : "Инструменты");
-        mDrawer.addItem(R.drawable.ic_info, en ? "Language: English" : "Язык: Русский", () -> {
-            boolean nextEn = !en;
-            sp.edit().putString("lang", nextEn ? "en" : "ru").putBoolean("ru_buttons", !nextEn).apply();
-            if (mTouch != null) mTouch.invalidate();
-            rebuildDrawer();
-        });
-        mDrawer.addItem(R.drawable.ic_info,
-            en ? (sShowFps ? "Hide FPS" : "Show FPS")
-               : (sShowFps ? "Скрыть FPS" : "Показать FPS"), () -> {
-            sShowFps = !sShowFps;
-            Prefs.get(this).edit().putBoolean("show_fps", sShowFps).apply();
-            if (mFpsView != null)
-                mFpsView.setVisibility(sShowFps ? android.view.View.VISIBLE : android.view.View.GONE);
-            rebuildDrawer();
-        });
+        // Раздел 3: Экран и система
+        mDrawer.addSection(en ? "Display & System" : "Экран и система");
+        mDrawer.addToggleItem(R.drawable.ic_info,
+            en ? "Screen Ratio" : "Формат экрана",
+            moderate ? "16:10" : "4:3",
+            true, () -> {
+                com.hatkid.mkxpz.ui.BsPrefs.setModerateAspect(this, !moderate);
+                applySurfaceAspect();
+                rebuildDrawer();
+            });
+        mDrawer.addToggleItem(R.drawable.ic_info,
+            en ? "FPS Counter" : "Счётчик FPS",
+            en ? (sShowFps ? "On" : "Off") : (sShowFps ? "Вкл" : "Выкл"),
+            sShowFps, () -> {
+                sShowFps = !sShowFps;
+                com.hatkid.mkxpz.ui.BsPrefs.setShowFps(this, sShowFps);
+                if (mFpsView != null)
+                    mFpsView.setVisibility(sShowFps ? android.view.View.VISIBLE : android.view.View.GONE);
+                rebuildDrawer();
+            });
+        mDrawer.addToggleItem(R.drawable.ic_info,
+            en ? "Language" : "Язык интерфейса",
+            en ? "EN" : "RU",
+            true, () -> {
+                com.hatkid.mkxpz.ui.BsPrefs.setEn(this, !en);
+                if (mTouch != null) mTouch.invalidate();
+                rebuildDrawer();
+            });
         mDrawer.addItem(R.drawable.ic_exit, en ? "Quit Game" : "Выход", this::requestQuit);
+        mDrawer.restoreScroll();
     }
 
     private void writeWideFlag(boolean wide)
@@ -724,7 +729,7 @@ public class MainActivity extends SDLActivity
             @Override public void run() {
                 if (isFinishing()) return;
                 JSONObject cur = readAchievements();
-                for (String[] row : BS_ACH_LIST) {
+                for (String[] row : com.hatkid.mkxpz.ui.BsDialogs.ACH_LIST) {
                     if (cur.optBoolean(row[0], false) && !mKnownAch.contains(row[0])) {
                         mKnownAch.add(row[0]);
                         mAchQueue.add(row);
@@ -742,9 +747,9 @@ public class MainActivity extends SDLActivity
         String[] row = mAchQueue.poll();
         if (row == null || mLayout == null) { mAchToastShowing = false; return; }
         mAchToastShowing = true;
-        String[] parts = row[1].split(" — ", 2);
-        String title = parts[0];
-        String desc = parts.length > 1 ? parts[1] : "";
+        boolean en = isEn();
+        String title = en ? row[3] : row[1];
+        String desc  = en ? row[4] : row[2];
 
         android.widget.LinearLayout card = new android.widget.LinearLayout(this);
         card.setOrientation(android.widget.LinearLayout.HORIZONTAL);
@@ -773,7 +778,7 @@ public class MainActivity extends SDLActivity
 
         android.widget.LinearLayout col = new android.widget.LinearLayout(this);
         col.setOrientation(android.widget.LinearLayout.VERTICAL);
-        col.addView(Ui.text(this, "ДОСТИЖЕНИЕ ПОЛУЧЕНО", 10, 0xFFA8A298));
+        col.addView(Ui.text(this, en ? "ACHIEVEMENT UNLOCKED" : "ДОСТИЖЕНИЕ ПОЛУЧЕНО", 10, 0xFFA8A298));
         col.addView(Ui.text(this, title, 14, 0xFFDDD8CE));
         if (!desc.isEmpty()) col.addView(Ui.text(this, desc, 11, 0xFFB8B2A6));
         card.addView(col);

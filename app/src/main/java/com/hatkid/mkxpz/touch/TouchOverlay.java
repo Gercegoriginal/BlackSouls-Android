@@ -84,7 +84,7 @@ public class TouchOverlay extends FrameLayout
         this.oneshot = oneshot;
         setWillNotDraw(false);
         layout = TouchLayout.load(c, gameId, oneshot);
-        stickMode = c.getSharedPreferences("bs_port_prefs", Context.MODE_PRIVATE).getBoolean("stick_mode", true);
+        stickMode = com.hatkid.mkxpz.ui.BsPrefs.isStickMode(c);
         stroke.setStyle(Paint.Style.STROKE);
         textP.setTextAlign(Paint.Align.CENTER);
         textP.setFakeBoldText(true);
@@ -108,7 +108,7 @@ public class TouchOverlay extends FrameLayout
     {
         stickMode = on;
         stickDx = 0f; stickDy = 0f; stickActive = false;
-        ctx.getSharedPreferences("bs_port_prefs", Context.MODE_PRIVATE).edit().putBoolean("stick_mode", on).apply();
+        com.hatkid.mkxpz.ui.BsPrefs.setStickMode(ctx, on);
         invalidate();
     }
 
@@ -223,7 +223,7 @@ public class TouchOverlay extends FrameLayout
         cv.drawCircle(cx, cy, r, fill);
         cv.drawCircle(cx, cy, r, stroke);
         String t = TouchControl.MOUSE.equals(c.type) ? "🖱" : c.label;
-        if (!TouchControl.MOUSE.equals(c.type) && ctx.getSharedPreferences("bs_port_prefs", Context.MODE_PRIVATE).getBoolean("ru_buttons", false)) {
+        if (!TouchControl.MOUSE.equals(c.type) && com.hatkid.mkxpz.ui.BsPrefs.isRuButtons(ctx)) {
             if ("RUN".equals(t)) t = "БЕГ";
             else if ("SKIP".equals(t)) t = "ПРОП";
             else if ("OK".equals(t)) t = "ОК";

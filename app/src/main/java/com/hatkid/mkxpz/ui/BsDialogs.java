@@ -11,6 +11,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -28,7 +29,7 @@ import java.io.FileInputStream;
 import java.io.InputStream;
 
 /**
- * Unified Material Design 3 dialogs (porcelain milk & velvet black) for Hub and in-game UI.
+ * Unified Material Design 3 dialogs (RU / EN) with smooth animations.
  */
 public final class BsDialogs
 {
@@ -41,72 +42,73 @@ public final class BsDialogs
     private static final int TEXT_PRIMARY   = 0xFFEAE5DC;
     private static final int TEXT_SECONDARY = 0xFF9E988E;
 
+    // {id, ruTitle, ruDesc, enTitle, enDesc}
     public static final String[][] ACH_LIST = {
-        {"first_step", "Пробуждение в тумане — Начать путь"},
-        {"name_chosen", "Имя заблудшего — Ввести имя героя"},
-        {"first_save", "У костра — Сохранить игру"},
-        {"first_battle", "Первая кровь — Вступить в первый бой"},
-        {"first_victory", "Выживший — Победить в бою"},
-        {"souls_1000", "Собиратель душ I — 1 000 душ"},
-        {"souls_10000", "Собиратель душ II — 10 000 душ"},
-        {"souls_50000", "Собиратель душ III — 50 000 душ"},
-        {"souls_100000", "Повелитель душ — 100 000 душ"},
-        {"lvl_5", "Закалка I — 5 уровень"},
-        {"lvl_10", "Закалка II — 10 уровень"},
-        {"lvl_20", "Закалка III — 20 уровень"},
-        {"lvl_35", "Ветеран тумана — 35 уровень"},
-        {"lvl_50", "Нежить-ветеран — 50 уровень"},
-        {"lvl_75", "Полубог — 75 уровень"},
-        {"lvl_99", "Предел силы — 99 уровень"},
-        {"steps_100", "Первые шаги — 100 шагов"},
-        {"steps_1000", "Странник — 1 000 шагов"},
-        {"steps_5000", "Исследователь — 5 000 шагов"},
-        {"steps_15000", "Неутомимый путник — 15 000 шагов"},
-        {"time_1h", "Час во тьме — 1 час в игре"},
-        {"time_5h", "Пять часов безумия — 5 часов"},
-        {"time_10h", "Глубокое погружение — 10 часов"},
-        {"time_20h", "Пленник сказки — 20 часов"},
-        {"items_10", "Барахольщик I — 10 предметов"},
-        {"items_30", "Барахольщик II — 30 предметов"},
-        {"items_60", "Коллекционер — 60 предметов"},
-        {"weapons_5", "Арсенал I — 5 видов оружия"},
-        {"weapons_15", "Арсенал II — 15 видов оружия"},
-        {"weapons_30", "Мастер клинка — 30 видов оружия"},
-        {"armors_5", "Защита I — 5 элементов брони"},
-        {"armors_15", "Защита II — 15 элементов брони"},
-        {"armors_30", "Непробиваемый — 30 элементов брони"},
-        {"party_2", "Не один в темноте — 2 в отряде"},
-        {"party_3", "Отряд обречённых — 3 в отряде"},
-        {"party_4", "Полный состав — 4 в отряде"},
-        {"battles_10", "Охотник I — 10 боёв"},
-        {"battles_50", "Охотник II — 50 боёв"},
-        {"battles_150", "Жнец — 150 боёв"},
-        {"battles_300", "Воплощение битвы — 300 боёв"},
-        {"saves_5", "Осторожность — 5 сохранений"},
-        {"saves_25", "Привычка к костру — 25 сохранений"},
-        {"saves_50", "Хранитель пламени — 50 сохранений"},
-        {"hp_500", "Крепкое тело I — 500 макс. HP"},
-        {"hp_1500", "Крепкое тело II — 1 500 макс. HP"},
-        {"hp_5000", "Титаническая плоть — 5 000 макс. HP"},
-        {"mp_200", "Тайное знание I — 200 макс. MP"},
-        {"mp_500", "Тайное знание II — 500 макс. MP"},
-        {"atk_100", "Сокрушитель I — 100 атаки"},
-        {"atk_300", "Сокрушитель II — 300 атаки"},
-        {"atk_700", "Клинок рока — 700 атаки"},
-        {"def_100", "Бастион I — 100 защиты"},
-        {"def_300", "Бастион II — 300 защиты"},
-        {"mat_100", "Чародей I — 100 маг. атаки"},
-        {"mat_300", "Чародей II — 300 маг. атаки"},
-        {"agi_100", "Тень — 100 ловкости"},
-        {"luk_100", "Любимец судьбы — 100 удачи"},
-        {"skills_10", "Ученик — 10 навыков"},
-        {"skills_25", "Магистр — 25 навыков"},
-        {"skills_50", "Всезнающий — 50 навыков"},
-        {"rich_equip", "Полная экипировка — Все слоты заняты"},
-        {"deep_explore", "Забытые тропы — 10 локаций"},
-        {"world_walker", "Знаток королевства — 25 локаций"},
-        {"cartographer", "Картограф тумана — 50 локаций"},
-        {"true_hunter", "Властелин Black Souls — 50 достижений"}
+        {"first_step",     "Пробуждение в тумане",  "Начать путь в мире Black Souls",       "Awakening in the Fog",   "Begin your journey in Black Souls"},
+        {"name_chosen",    "Имя заблудшего",        "Ввести имя главного героя",            "Name of the Lost",       "Choose the protagonist's name"},
+        {"first_save",     "У костра",              "Сохранить игру у костра",              "By the Bonfire",         "Save your game at a bonfire"},
+        {"first_battle",   "Первая кровь",          "Вступить в первый бой",                "First Blood",            "Enter your first battle"},
+        {"first_victory",  "Выживший",              "Одержать первую победу",               "Survivor",               "Win your first battle"},
+        {"souls_1000",     "Собиратель душ I",      "Накопить 1 000 душ",                   "Soul Collector I",       "Hold 1,000 Souls"},
+        {"souls_10000",    "Собиратель душ II",     "Накопить 10 000 душ",                  "Soul Collector II",      "Hold 10,000 Souls"},
+        {"souls_50000",    "Собиратель душ III",    "Накопить 50 000 душ",                  "Soul Collector III",     "Hold 50,000 Souls"},
+        {"souls_100000",   "Повелитель душ",        "Накопить 100 000 душ",                 "Lord of Souls",          "Hold 100,000 Souls"},
+        {"lvl_5",          "Закалка I",             "Достичь 5 уровня",                     "Tempered I",             "Reach Level 5"},
+        {"lvl_10",         "Закалка II",            "Достичь 10 уровня",                    "Tempered II",            "Reach Level 10"},
+        {"lvl_20",         "Закалка III",           "Достичь 20 уровня",                    "Tempered III",           "Reach Level 20"},
+        {"lvl_35",         "Ветеран тумана",        "Достичь 35 уровня",                    "Fog Veteran",            "Reach Level 35"},
+        {"lvl_50",         "Нежить-ветеран",        "Достичь 50 уровня",                    "Undead Veteran",         "Reach Level 50"},
+        {"lvl_75",         "Полубог",               "Достичь 75 уровня",                    "Demigod",                "Reach Level 75"},
+        {"lvl_99",         "Предел силы",           "Достичь 99 уровня",                    "Pinnacle of Power",      "Reach Level 99"},
+        {"steps_100",      "Первые шаги",           "Пройти 100 шагов",                     "First Steps",            "Walk 100 steps"},
+        {"steps_1000",     "Странник",              "Пройти 1 000 шагов",                   "Wanderer",               "Walk 1,000 steps"},
+        {"steps_5000",     "Исследователь",         "Пройти 5 000 шагов",                   "Explorer",               "Walk 5,000 steps"},
+        {"steps_15000",    "Неутомимый путник",     "Пройти 15 000 шагов",                  "Relentless Traveler",    "Walk 15,000 steps"},
+        {"time_1h",        "Час во тьме",           "Провести в игре 1 час",                "An Hour in Darkness",    "Play for 1 hour"},
+        {"time_5h",        "Пять часов безумия",    "Провести в игре 5 часов",              "Five Hours of Madness",  "Play for 5 hours"},
+        {"time_10h",       "Глубокое погружение",   "Провести в игре 10 часов",             "Deep Immersion",         "Play for 10 hours"},
+        {"time_20h",       "Пленник сказки",        "Провести в игре 20 часов",             "Prisoner of the Tale",   "Play for 20 hours"},
+        {"items_10",       "Барахольщик I",         "Собрать 10 разных предметов",          "Hoarder I",              "Collect 10 different items"},
+        {"items_30",       "Барахольщик II",        "Собрать 30 разных предметов",          "Hoarder II",             "Collect 30 different items"},
+        {"items_60",       "Коллекционер",          "Собрать 60 разных предметов",          "Collector",              "Collect 60 different items"},
+        {"weapons_5",      "Арсенал I",             "Собрать 5 видов оружия",               "Arsenal I",              "Collect 5 weapons"},
+        {"weapons_15",     "Арсенал II",            "Собрать 15 видов оружия",              "Arsenal II",             "Collect 15 weapons"},
+        {"weapons_30",     "Мастер клинка",         "Собрать 30 видов оружия",              "Blade Master",           "Collect 30 weapons"},
+        {"armors_5",       "Защита I",              "Собрать 5 элементов брони",            "Bulwark I",              "Collect 5 pieces of armor"},
+        {"armors_15",      "Защита II",             "Собрать 15 элементов брони",           "Bulwark II",             "Collect 15 pieces of armor"},
+        {"armors_30",      "Непробиваемый",         "Собрать 30 элементов брони",           "Impenetrable",           "Collect 30 pieces of armor"},
+        {"party_2",        "Не один в темноте",     "Принять спутника в отряд",             "Not Alone in the Dark",  "Have 2 members in your party"},
+        {"party_3",        "Отряд обречённых",      "Собрать 3 персонажей в отряде",        "Doomed Trio",            "Have 3 members in your party"},
+        {"party_4",        "Полный состав",         "Собрать полный отряд из 4 героев",     "Full Party",             "Have 4 members in your party"},
+        {"battles_10",     "Охотник I",             "Провести 10 боёв",                     "Hunter I",               "Fight 10 battles"},
+        {"battles_50",     "Охотник II",            "Провести 50 боёв",                     "Hunter II",              "Fight 50 battles"},
+        {"battles_150",    "Жнец",                  "Провести 150 боёв",                    "Reaper",                 "Fight 150 battles"},
+        {"battles_300",    "Воплощение битвы",      "Провести 300 боёв",                    "Avatar of War",          "Fight 300 battles"},
+        {"saves_5",        "Осторожность",          "Сохраниться 5 раз",                    "Cautious",               "Save 5 times"},
+        {"saves_25",       "Привычка к костру",     "Сохраниться 25 раз",                   "Bonfire Habit",          "Save 25 times"},
+        {"saves_50",       "Хранитель пламени",     "Сохраниться 50 раз",                   "Keeper of the Flame",    "Save 50 times"},
+        {"hp_500",         "Крепкое тело I",        "Достичь 500 макс. HP",                 "Sturdy Body I",          "Reach 500 Max HP"},
+        {"hp_1500",        "Крепкое тело II",       "Достичь 1 500 макс. HP",               "Sturdy Body II",         "Reach 1,500 Max HP"},
+        {"hp_5000",        "Титаническая плоть",    "Достичь 5 000 макс. HP",               "Titanic Flesh",          "Reach 5,000 Max HP"},
+        {"mp_200",         "Тайное знание I",       "Достичь 200 макс. MP",                 "Arcane Lore I",          "Reach 200 Max MP"},
+        {"mp_500",         "Тайное знание II",      "Достичь 500 макс. MP",                 "Arcane Lore II",         "Reach 500 Max MP"},
+        {"atk_100",        "Сокрушитель I",         "Достичь 100 силы атаки",               "Crusher I",              "Reach 100 ATK"},
+        {"atk_300",        "Сокрушитель II",        "Достичь 300 силы атаки",               "Crusher II",             "Reach 300 ATK"},
+        {"atk_700",        "Клинок рока",           "Достичь 700 силы атаки",               "Blade of Doom",          "Reach 700 ATK"},
+        {"def_100",        "Бастион I",             "Достичь 100 защиты",                   "Bastion I",              "Reach 100 DEF"},
+        {"def_300",        "Бастион II",            "Достичь 300 защиты",                   "Bastion II",             "Reach 300 DEF"},
+        {"mat_100",        "Чародей I",             "Достичь 100 маг. атаки",               "Sorcerer I",             "Reach 100 MAT"},
+        {"mat_300",        "Чародей II",            "Достичь 300 маг. атаки",               "Sorcerer II",            "Reach 300 MAT"},
+        {"agi_100",        "Тень",                  "Достичь 100 ловкости",                 "Shadow",                 "Reach 100 AGI"},
+        {"luk_100",        "Любимец судьбы",        "Достичь 100 удачи",                    "Fortune's Favorite",     "Reach 100 LUK"},
+        {"skills_10",      "Ученик",                "Изучить 10 навыков",                   "Apprentice",             "Learn 10 skills"},
+        {"skills_25",      "Магистр",               "Изучить 25 навыков",                   "Magister",               "Learn 25 skills"},
+        {"skills_50",      "Всезнающий",            "Изучить 50 навыков",                   "Omniscient",             "Learn 50 skills"},
+        {"rich_equip",     "Полная экипировка",     "Заполнить все слоты экипировки",       "Fully Equipped",         "Fill all equipment slots"},
+        {"deep_explore",   "Забытые тропы",         "Посетить 10 разных локаций",           "Forgotten Paths",        "Visit 10 different areas"},
+        {"world_walker",   "Знаток королевства",    "Посетить 25 разных локаций",           "Realm Walker",           "Visit 25 different areas"},
+        {"cartographer",   "Картограф тумана",      "Посетить 50 разных локаций",           "Fog Cartographer",       "Visit 50 different areas"},
+        {"true_hunter",    "Властелин Black Souls", "Открыть 50 других достижений",         "Master of Black Souls",  "Unlock 50 other achievements"}
     };
 
     private BsDialogs() {}
@@ -149,7 +151,6 @@ public final class BsDialogs
             return new JSONObject();
         }
     }
-
     private static int dp(Context ctx, int v)
     {
         return Math.round(v * ctx.getResources().getDisplayMetrics().density);
@@ -178,6 +179,18 @@ public final class BsDialogs
         return tv;
     }
 
+    private static void attachPress(View v)
+    {
+        v.setOnTouchListener((view, ev) -> {
+            int a = ev.getActionMasked();
+            if (a == MotionEvent.ACTION_DOWN)
+                view.animate().scaleX(0.95f).scaleY(0.95f).setDuration(80).start();
+            else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL)
+                view.animate().scaleX(1f).scaleY(1f).setDuration(110).start();
+            return false;
+        });
+    }
+
     private static TextView pillBtn(Context ctx, String label, boolean primary, View.OnClickListener l)
     {
         TextView b = txt(ctx, label, 13, primary ? ON_MILK : MILK_PRIMARY, true);
@@ -185,6 +198,7 @@ public final class BsDialogs
         b.setBackground(pillBg(ctx, primary ? MILK_PRIMARY : BG_TONAL, primary ? 0 : STROKE_SUBTLE, 20, true));
         b.setPadding(dp(ctx, 18), dp(ctx, 10), dp(ctx, 18), dp(ctx, 10));
         b.setClickable(true);
+        attachPress(b);
         b.setOnClickListener(l);
         return b;
     }
@@ -201,6 +215,10 @@ public final class BsDialogs
             int width = Math.min(dp(ctx, maxWidthDp), (int) (sw * 0.90f));
             w.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
         }
+        content.setAlpha(0f);
+        content.setScaleX(0.93f);
+        content.setScaleY(0.93f);
+        content.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180).start();
         return d;
     }
 
@@ -212,9 +230,7 @@ public final class BsDialogs
         int p = dp(ctx, 22);
         root.setPadding(p, p, p, dp(ctx, 18));
 
-        TextView t = txt(ctx, title, 19, MILK_PRIMARY, true);
-        root.addView(t);
-
+        root.addView(txt(ctx, title, 19, MILK_PRIMARY, true));
         TextView m = txt(ctx, message, 14, TEXT_PRIMARY, false);
         m.setLineSpacing(dp(ctx, 3), 1f);
         m.setPadding(0, dp(ctx, 12), 0, dp(ctx, 20));
@@ -229,7 +245,7 @@ public final class BsDialogs
         root.addView(actions);
         d.show();
     }
-
+    
     public static void showConfirm(Context ctx, String title, String message, String cancelLabel, String okLabel, Runnable onConfirm)
     {
         LinearLayout root = new LinearLayout(ctx);
@@ -239,7 +255,6 @@ public final class BsDialogs
         root.setPadding(p, p, p, dp(ctx, 18));
 
         root.addView(txt(ctx, title, 19, MILK_PRIMARY, true));
-
         TextView m = txt(ctx, message, 14, TEXT_PRIMARY, false);
         m.setLineSpacing(dp(ctx, 3), 1f);
         m.setPadding(0, dp(ctx, 12), 0, dp(ctx, 20));
@@ -266,6 +281,7 @@ public final class BsDialogs
 
     public static void showAchievements(Context ctx, Runnable onReset)
     {
+        boolean en = BsPrefs.isEn(ctx);
         JSONObject unlocked = readAchievements(ctx);
         int got = 0;
         for (String[] row : ACH_LIST)
@@ -277,11 +293,10 @@ public final class BsDialogs
         int p = dp(ctx, 20);
         root.setPadding(p, dp(ctx, 18), p, dp(ctx, 16));
 
-        // Header
         LinearLayout hdr = new LinearLayout(ctx);
         hdr.setOrientation(LinearLayout.HORIZONTAL);
         hdr.setGravity(Gravity.CENTER_VERTICAL);
-        hdr.addView(txt(ctx, "Достижения", 19, MILK_PRIMARY, true),
+        hdr.addView(txt(ctx, en ? "Achievements" : "Достижения", 19, MILK_PRIMARY, true),
             new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView countBadge = txt(ctx, got + " / " + ACH_LIST.length, 12, ON_MILK, true);
@@ -290,7 +305,6 @@ public final class BsDialogs
         hdr.addView(countBadge);
         root.addView(hdr);
 
-        // Progress bar
         FrameLayout track = new FrameLayout(ctx);
         track.setBackground(pillBg(ctx, BG_TONAL, 0, 100, false));
         View fill = new View(ctx);
@@ -312,7 +326,6 @@ public final class BsDialogs
             }
         });
 
-        // Scrollable list
         ScrollView scroll = new ScrollView(ctx);
         scroll.setVerticalScrollBarEnabled(false);
         LinearLayout list = new LinearLayout(ctx);
@@ -320,9 +333,8 @@ public final class BsDialogs
 
         for (String[] row : ACH_LIST) {
             boolean ok = unlocked.optBoolean(row[0], false);
-            String[] parts = row[1].split(" — ", 2);
-            String name = parts[0];
-            String desc = parts.length > 1 ? parts[1] : "";
+            String name = en ? row[3] : row[1];
+            String desc = en ? row[4] : row[2];
 
             LinearLayout item = new LinearLayout(ctx);
             item.setOrientation(LinearLayout.HORIZONTAL);
@@ -359,25 +371,29 @@ public final class BsDialogs
         slp.bottomMargin = dp(ctx, 14);
         root.addView(scroll, slp);
 
-        // Footer buttons
         LinearLayout actions = new LinearLayout(ctx);
         actions.setOrientation(LinearLayout.HORIZONTAL);
         actions.setGravity(Gravity.END);
 
         final Dialog d = createBase(ctx, root, 440);
-        TextView btnReset = pillBtn(ctx, "Сбросить", false, v -> {
+        TextView btnReset = pillBtn(ctx, en ? "Reset" : "Сбросить", false, v -> {
             d.dismiss();
-            showConfirm(ctx, "Сбросить достижения?", "Весь прогресс по 65 достижениям будет очищен.", "Отмена", "Сбросить", () -> {
-                achievementsFile(ctx).delete();
-                if (onReset != null) onReset.run();
-            });
+            showConfirm(ctx,
+                en ? "Reset achievements?" : "Сбросить достижения?",
+                en ? "All progress across 65 achievements will be cleared." : "Весь прогресс по 65 достижениям будет очищен.",
+                en ? "Cancel" : "Отмена",
+                en ? "Reset" : "Сбросить",
+                () -> {
+                    achievementsFile(ctx).delete();
+                    if (onReset != null) onReset.run();
+                });
         });
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         rlp.rightMargin = dp(ctx, 10);
         actions.addView(btnReset, rlp);
 
-        actions.addView(pillBtn(ctx, "Закрыть", true, v -> d.dismiss()));
+        actions.addView(pillBtn(ctx, en ? "Close" : "Закрыть", true, v -> d.dismiss()));
         root.addView(actions);
         d.show();
     }
