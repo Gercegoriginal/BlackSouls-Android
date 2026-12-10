@@ -87,7 +87,7 @@ public class BsHubActivity extends Activity
     private boolean needsBundledExtract()
     {
         java.io.File dir = new java.io.File(com.hatkid.mkxpz.AppPaths.games(this), "BlackSouls");
-        if (new java.io.File(dir, ".bs_ready_v1").isFile() && new java.io.File(dir, "Game.ini").isFile())
+        if (new java.io.File(dir, ".bs_ready_v102").isFile() && new java.io.File(dir, "Game.ini").isFile())
             return false;
         return hasBundledGameAsset();
     }
@@ -189,7 +189,7 @@ public class BsHubActivity extends Activity
                         zis.closeEntry();
                     }
                 }
-                new java.io.FileOutputStream(new java.io.File(dest, ".bs_ready_v1")).close();
+                new java.io.FileOutputStream(new java.io.File(dest, ".bs_ready_v102")).close();
             } catch (Exception e) {
                 err = e.getMessage();
             }
@@ -197,6 +197,9 @@ public class BsHubActivity extends Activity
             runOnUiThread(() -> {
                 mExtracting = false;
                 try { dlg.dismiss(); } catch (Exception ignored) {}
+                if (fErr == null && isGameEn()) {
+                    applyGameLanguage(true);
+                }
                 if (fErr != null) {
                     Toast.makeText(this, "Extract error: " + fErr, Toast.LENGTH_LONG).show();
                 }
@@ -446,9 +449,15 @@ public class BsHubActivity extends Activity
         addDivider(settings);
 
         addSettingRow(settings,
-            en ? "Import Save File" : "Импорт сохранений",
-            en ? "Copy .rvdata2 save into Black Souls folder" : "Скопировать файл сохранения (.rvdata2) в папку игры",
-            this::openSavePicker);
+            en ? "Saves" : "Сохранения",
+            en ? "Import (.rvdata2) or export saves (.zip)" : "Импорт (.rvdata2) и экспорт сохранений (.zip)",
+            this::showSavesMenuDialog);
+        addDivider(settings);
+
+        addSettingRow(settings,
+            en ? "Export Logs" : "Экспорт логов",
+            en ? "Save or share diagnostic log for bug reports" : "Сохранить или отправить лог для разбора ошибок",
+            this::showExportLogsDialog);
         addDivider(settings);
 
         mLangBadge = addSettingRow(settings,
@@ -784,6 +793,9 @@ public class BsHubActivity extends Activity
         f.delete();
     }
 
+    private static final int REQ_EXPORT_SAVES = 7002;
+    private static final int REQ_EXPORT_LOGS = 7003;
+
     private void openSavePicker()
     {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
@@ -793,11 +805,207 @@ public class BsHubActivity extends Activity
         startActivityForResult(intent, REQ_IMPORT_SAVE);
     }
 
+    private java.util.List<java.io.File> listSaveFiles()
+    {
+        java.util.List<java.io.File> res = new java.util.ArrayList<>();
+        java.io.File gameDir = new java.io.File(com.hatkid.mkxpz.AppPaths.games(this), "BlackSouls");
+        java.io.File[] list = gameDir.listFiles();
+        if (list != null) {
+            for (java.io.File f : list) {
+                if (f.isFile() && f.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".rvdata2")) {
+                    res.add(f);
+                }
+            }
+        }
+        return res;
+    }
+
+    private void showSavesMenuDialog()
+    {
+        boolean en = BsPrefs.isEn(this);
+        String[] items = new String[]{
+            en ? "Import saves (.rvdata2)" : "Импорт сохранений (.rvdata2)",
+            en ? "Export to folder (.zip)" : "Экспорт в папку (.zip)",
+            en ? "Share saves (Telegram, etc.)" : "Отправить сохранения (Telegram и др.)"
+        };
+        new android.app.AlertDialog.Builder(this)
+            .setTitle(en ? "Saves" : "Сохранения")
+            .setItems(items, (d, which) -> {
+                if (which == 0) {
+                    openSavePicker();
+                } else if (which == 1) {
+                    if (listSaveFiles().isEmpty()) {
+                        Toast.makeText(this, en ? "No save files found" : "Сохранения не найдены", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
+                    i.setType("application/zip");
+                    i.putExtra(Intent.EXTRA_TITLE, "BlackSouls_saves.zip");
+                    startActivityForResult(i, REQ_EXPORT_SAVES);
+                } else {
+                    if (listSaveFiles().isEmpty()) {
+                        Toast.makeText(this, en ? "No save files found" : "Сохранения не найдены", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    shareSavesArchive();
+                }
+            })
+            .show();
+    }
+
+    private void showExportLogsDialog()
+    {
+        boolean en = BsPrefs.isEn(this);
+        String[] items = new String[]{
+            en ? "Save to folder..." : "Сохранить в папку...",
+            en ? "Share (Telegram, etc.)" : "Отправить (Telegram и др.)"
+        };
+        new android.app.AlertDialog.Builder(this)
+            .setTitle(en ? "Export Logs" : "Экспорт логов")
+            .setItems(items, (d, which) -> {
+                if (which == 0) {
+                    Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
+                    i.setType("text/plain");
+                    i.putExtra(Intent.EXTRA_TITLE, "BlackSouls_logs.txt");
+                    startActivityForResult(i, REQ_EXPORT_LOGS);
+                } else {
+                    shareLogsFile();
+                }
+            })
+            .show();
+    }
+
+    private int writeSavesZip(java.io.OutputStream rawOut) throws Exception
+    {
+        java.util.List<java.io.File> saves = listSaveFiles();
+        try (java.util.zip.ZipOutputStream zos = new java.util.zip.ZipOutputStream(rawOut)) {
+            byte[] buf = new byte[32768];
+            for (java.io.File f : saves) {
+                zos.putNextEntry(new java.util.zip.ZipEntry(f.getName()));
+                try (java.io.InputStream in = new java.io.FileInputStream(f)) {
+                    int r;
+                    while ((r = in.read(buf)) > 0) zos.write(buf, 0, r);
+                }
+                zos.closeEntry();
+            }
+        }
+        return saves.size();
+    }
+
+    private void shareSavesArchive()
+    {
+        boolean en = BsPrefs.isEn(this);
+        try {
+            java.io.File dir = new java.io.File(getCacheDir(), "bs_export");
+            dir.mkdirs();
+            java.io.File outF = new java.io.File(dir, "BlackSouls_saves.zip");
+            try (java.io.OutputStream os = new java.io.FileOutputStream(outF)) {
+                writeSavesZip(os);
+            }
+            launchShareIntent("BlackSouls_saves.zip", "application/zip");
+        } catch (Exception e) {
+            Toast.makeText(this, (en ? "Export error: " : "Ошибка экспорта: ") + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private String collectLogsText()
+    {
+        StringBuilder sb = new StringBuilder();
+        sb.append("=== Black Souls Android Diagnostic Log ===\n");
+        sb.append("Device: ").append(Build.MANUFACTURER).append(" ").append(Build.MODEL).append("\n");
+        sb.append("Android: ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(")\n");
+        try {
+            android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            sb.append("App: ").append(pi.versionName).append(" (").append(pi.versionCode).append(")\n");
+        } catch (Exception ignored) {}
+        sb.append("Game language: ").append(isGameEn() ? "EN" : "RU").append("\n");
+
+        java.io.File gameDir = new java.io.File(com.hatkid.mkxpz.AppPaths.games(this), "BlackSouls");
+        sb.append("Game dir: ").append(gameDir.getAbsolutePath()).append(" (exists=").append(gameDir.isDirectory()).append(")\n");
+        sb.append("Data/Actors.rvdata2: ").append(new java.io.File(gameDir, "Data/Actors.rvdata2").isFile()).append("\n");
+        sb.append("Saves count: ").append(listSaveFiles().size()).append("\n\n");
+
+        java.io.File unk = new java.io.File(getFilesDir(), "bs_unknown_chars.txt");
+        if (!unk.isFile()) unk = new java.io.File(gameDir, "bs_unknown_chars.txt");
+        if (unk.isFile()) {
+            sb.append("=== bs_unknown_chars.txt ===\n");
+            try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.FileReader(unk))) {
+                String line;
+                while ((line = br.readLine()) != null) sb.append(line).append('\n');
+            } catch (Exception ignored) {}
+            sb.append('\n');
+        }
+
+        sb.append("=== logcat (last 600 lines) ===\n");
+        Process p = null;
+        try {
+            p = Runtime.getRuntime().exec(new String[]{"logcat", "-d", "-v", "time", "-t", "600"});
+            try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream()))) {
+                String line;
+                while ((line = br.readLine()) != null) sb.append(line).append('\n');
+            }
+        } catch (Exception e) {
+            sb.append("logcat error: ").append(e.getMessage()).append('\n');
+        } finally {
+            if (p != null) p.destroy();
+        }
+        return sb.toString();
+    }
+
+    private void shareLogsFile()
+    {
+        boolean en = BsPrefs.isEn(this);
+        try {
+            java.io.File dir = new java.io.File(getCacheDir(), "bs_export");
+            dir.mkdirs();
+            java.io.File outF = new java.io.File(dir, "BlackSouls_logs.txt");
+            try (java.io.OutputStream os = new java.io.FileOutputStream(outF)) {
+                os.write(collectLogsText().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            launchShareIntent("BlackSouls_logs.txt", "text/plain");
+        } catch (Exception e) {
+            Toast.makeText(this, (en ? "Export error: " : "Ошибка экспорта: ") + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void launchShareIntent(String fileName, String mime)
+    {
+        Uri uri = Uri.parse("content://" + getPackageName() + ".bsexport/" + fileName);
+        Intent send = new Intent(Intent.ACTION_SEND);
+        send.setType(mime);
+        send.putExtra(Intent.EXTRA_STREAM, uri);
+        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        send.setClipData(android.content.ClipData.newRawUri(fileName, uri));
+        startActivity(Intent.createChooser(send, fileName));
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data)
     {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != REQ_IMPORT_SAVE || resultCode != RESULT_OK || data == null) return;
+        if (resultCode != RESULT_OK || data == null) return;
+        boolean enRes = BsPrefs.isEn(this);
+        if (requestCode == REQ_EXPORT_SAVES && data.getData() != null) {
+            try (java.io.OutputStream os = getContentResolver().openOutputStream(data.getData())) {
+                int cnt = writeSavesZip(os);
+                Toast.makeText(this, enRes ? ("Exported saves: " + cnt) : ("Экспортировано сохранений: " + cnt), Toast.LENGTH_SHORT).show();
+            } catch (Exception e) {
+                Toast.makeText(this, (enRes ? "Export error: " : "Ошибка экспорта: ") + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+            return;
+        }
+        if (requestCode == REQ_EXPORT_LOGS && data.getData() != null) {
+            try (java.io.OutputStream os = getContentResolver().openOutputStream(data.getData())) {
+                os.write(collectLogsText().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                Toast.makeText(this, enRes ? "Logs saved" : "Логи сохранены", Toast.LENGTH_SHORT).show();
+            } catch (Exception e) {
+                Toast.makeText(this, (enRes ? "Export error: " : "Ошибка экспорта: ") + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+            return;
+        }
+        if (requestCode != REQ_IMPORT_SAVE) return;
         java.util.List<android.net.Uri> uris = new java.util.ArrayList<>();
         if (data.getClipData() != null) {
             for (int i = 0; i < data.getClipData().getItemCount(); i++) {

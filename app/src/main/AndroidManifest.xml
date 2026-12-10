@@ -121,5 +121,10 @@
                 <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
             </intent-filter>
         </provider>
+        <provider
+            android:name="com.hatkid.mkxpz.launcher.BsExportProvider"
+            android:authorities="${applicationId}.bsexport"
+            android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 </manifest>
