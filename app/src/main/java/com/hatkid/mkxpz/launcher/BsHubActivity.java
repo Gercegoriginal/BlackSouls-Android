@@ -451,13 +451,13 @@ public class BsHubActivity extends Activity
         addSettingRow(settings,
             en ? "Saves" : "Сохранения",
             en ? "Import (.rvdata2) or export saves (.zip)" : "Импорт (.rvdata2) и экспорт сохранений (.zip)",
-            this::showSavesMenuDialog);
+            this::showSavesMenuDialog).setVisibility(View.GONE);
         addDivider(settings);
 
         addSettingRow(settings,
             en ? "Export Logs" : "Экспорт логов",
             en ? "Save or share diagnostic log for bug reports" : "Сохранить или отправить лог для разбора ошибок",
-            this::showExportLogsDialog);
+            this::showExportLogsDialog).setVisibility(View.GONE);
         addDivider(settings);
 
         mLangBadge = addSettingRow(settings,
@@ -820,20 +820,90 @@ public class BsHubActivity extends Activity
         return res;
     }
 
+    private void showStyledMenuDialog(String title, String subtitle, String[] labels, Runnable[] actions)
+    {
+        boolean en = BsPrefs.isEn(this);
+        float d = getResources().getDisplayMetrics().density;
+        android.app.Dialog dlg = new android.app.Dialog(this);
+        dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (20 * d);
+        card.setPadding(pad, pad, pad, (int) (14 * d));
+
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xFF141414);
+        bg.setCornerRadius(24 * d);
+        bg.setStroke((int) Math.max(1, d), 0xFF2A2A2A);
+        card.setBackground(bg);
+
+        TextView tvTitle = new TextView(this);
+        tvTitle.setText(title);
+        tvTitle.setTextColor(0xFFF2F2F2);
+        tvTitle.setTextSize(18f);
+        tvTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        card.addView(tvTitle);
+
+        if (subtitle != null && !subtitle.isEmpty()) {
+            TextView tvSub = new TextView(this);
+            tvSub.setText(subtitle);
+            tvSub.setTextColor(0xFF8E8E93);
+            tvSub.setTextSize(13f);
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            slp.topMargin = (int) (4 * d);
+            slp.bottomMargin = (int) (16 * d);
+            card.addView(tvSub, slp);
+        }
+
+        for (int i = 0; i < labels.length; i++) {
+            final Runnable act = actions[i];
+            TextView btn = makeTonalButton(labels[i], v -> {
+                dlg.dismiss();
+                act.run();
+            });
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            blp.bottomMargin = (int) (10 * d);
+            card.addView(btn, blp);
+        }
+
+        TextView btnCancel = new TextView(this);
+        btnCancel.setText(en ? "Cancel" : "Отмена");
+        btnCancel.setTextColor(0xFF8E8E93);
+        btnCancel.setTextSize(14f);
+        btnCancel.setGravity(Gravity.CENTER);
+        btnCancel.setPadding(0, (int) (10 * d), 0, (int) (6 * d));
+        btnCancel.setOnClickListener(v -> dlg.dismiss());
+        card.addView(btnCancel, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        dlg.setContentView(card);
+        dlg.setCanceledOnTouchOutside(true);
+        if (dlg.getWindow() != null) {
+            dlg.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+            int w = (int) (getResources().getDisplayMetrics().widthPixels * 0.90f);
+            dlg.getWindow().setLayout(w, ViewGroup.LayoutParams.WRAP_CONTENT);
+            dlg.getWindow().setDimAmount(0.72f);
+        }
+        dlg.show();
+    }
+
     private void showSavesMenuDialog()
     {
         boolean en = BsPrefs.isEn(this);
-        String[] items = new String[]{
-            en ? "Import saves (.rvdata2)" : "Импорт сохранений (.rvdata2)",
-            en ? "Export to folder (.zip)" : "Экспорт в папку (.zip)",
-            en ? "Share saves (Telegram, etc.)" : "Отправить сохранения (Telegram и др.)"
-        };
-        new android.app.AlertDialog.Builder(this)
-            .setTitle(en ? "Saves" : "Сохранения")
-            .setItems(items, (d, which) -> {
-                if (which == 0) {
-                    openSavePicker();
-                } else if (which == 1) {
+        showStyledMenuDialog(
+            en ? "Saves" : "Сохранения",
+            en ? "Manage your Black Souls save files" : "Управление файлами сохранений Black Souls",
+            new String[]{
+                en ? "Import saves (.rvdata2)" : "Импорт сохранений (.rvdata2)",
+                en ? "Export to folder (.zip)" : "Экспорт в папку (.zip)",
+                en ? "Share (Telegram, etc.)" : "Отправить (Telegram и др.)"
+            },
+            new Runnable[]{
+                this::openSavePicker,
+                () -> {
                     if (listSaveFiles().isEmpty()) {
                         Toast.makeText(this, en ? "No save files found" : "Сохранения не найдены", Toast.LENGTH_SHORT).show();
                         return;
@@ -843,38 +913,39 @@ public class BsHubActivity extends Activity
                     i.setType("application/zip");
                     i.putExtra(Intent.EXTRA_TITLE, "BlackSouls_saves.zip");
                     startActivityForResult(i, REQ_EXPORT_SAVES);
-                } else {
+                },
+                () -> {
                     if (listSaveFiles().isEmpty()) {
                         Toast.makeText(this, en ? "No save files found" : "Сохранения не найдены", Toast.LENGTH_SHORT).show();
                         return;
                     }
                     shareSavesArchive();
                 }
-            })
-            .show();
+            }
+        );
     }
 
     private void showExportLogsDialog()
     {
         boolean en = BsPrefs.isEn(this);
-        String[] items = new String[]{
-            en ? "Save to folder..." : "Сохранить в папку...",
-            en ? "Share (Telegram, etc.)" : "Отправить (Telegram и др.)"
-        };
-        new android.app.AlertDialog.Builder(this)
-            .setTitle(en ? "Export Logs" : "Экспорт логов")
-            .setItems(items, (d, which) -> {
-                if (which == 0) {
+        showStyledMenuDialog(
+            en ? "Export Logs" : "Экспорт логов",
+            en ? "Diagnostic log for bug reports" : "Диагностический лог для разбора ошибок",
+            new String[]{
+                en ? "Save to folder (.txt)" : "Сохранить в папку (.txt)",
+                en ? "Share (Telegram, etc.)" : "Отправить (Telegram и др.)"
+            },
+            new Runnable[]{
+                () -> {
                     Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
                     i.addCategory(Intent.CATEGORY_OPENABLE);
                     i.setType("text/plain");
                     i.putExtra(Intent.EXTRA_TITLE, "BlackSouls_logs.txt");
                     startActivityForResult(i, REQ_EXPORT_LOGS);
-                } else {
-                    shareLogsFile();
-                }
-            })
-            .show();
+                },
+                this::shareLogsFile
+            }
+        );
     }
 
     private int writeSavesZip(java.io.OutputStream rawOut) throws Exception
